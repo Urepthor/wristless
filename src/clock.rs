@@ -205,8 +205,7 @@ mod tests {
     #[test]
     fn time_follows_settings() {
         let z: Zoned = "2026-11-28T16:05:09[UTC]".parse().unwrap();
-        let mut c = ClockCfg::default();
-        c.hour_format = HourFormat::H24;
+        let mut c = ClockCfg { hour_format: HourFormat::H24, ..ClockCfg::default() };
         let t = tokens(&z, &c);
         assert_eq!(t["time"], "16:05");
         assert_eq!(t["date"], "Sat 28 Nov 2026");
