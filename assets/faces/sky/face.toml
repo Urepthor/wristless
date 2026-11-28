@@ -1,0 +1,31 @@
+name = "Sky"
+author = "Wristless"
+description = "A little landscape that follows the day: the sun crosses a blue sky, sunsets glow orange, and at night the real moon phase rises among the stars."
+
+[vars]
+day_top = { type = "color", default = "#3d8fe0", label = "Day sky (top)" }
+day_low = { type = "color", default = "#a8dcff", label = "Day sky (horizon)" }
+dusk = { type = "color", default = "#ff9a5c", label = "Sunrise & sunset glow" }
+night_top = { type = "color", default = "#03050f", label = "Night sky (top)" }
+night_low = { type = "color", default = "#1c2452", label = "Night sky (horizon)" }
+
+# Everything below is worked out fresh on every redraw. Later lines can use earlier ones.
+[computed]
+# The time of day as a single number: 18.5 means 18:30.
+t = "hour24 + minute / 60"
+# How bright it is: 0 at night, 1 during the day, fading in and out around 6-8 and 18-20.
+light = "clamp(min((t - 5.75) / 2, (20.25 - t) / 2), 0, 1)"
+sky_top = "mix(night_top, day_top, light)"
+# The horizon passes through the sunset glow on its way between night and day.
+horizon = "light < 0.5 ? mix(night_low, dusk, light * 2) : mix(dusk, day_low, (light - 0.5) * 2)"
+# The sun rides an arc from 6:30 to 19:30; the moon from 19:00 to 6:30.
+sun_up = "t >= 6.25 and t < 19.75"
+sun_p = "clamp((t - 6.5) / 13, 0, 1)"
+sun_x = "24 + sun_p * 252"
+sun_y = "150 - sin(sun_p * 180) * 76"
+moon_up = "t >= 19 or t < 6.75"
+moon_p = "clamp(((t + 24 - 19) % 24) / 11.5, 0, 1)"
+moon_x = "24 + moon_p * 252"
+moon_y = "150 - sin(moon_p * 180) * 72"
+hills = "mix('#0b1410', '#3f7d4a', light)"
+hills_far = "mix('#121c24', '#6aa77a', light)"

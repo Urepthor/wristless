@@ -23,7 +23,7 @@ Pin it to your desktop or float it on top of everything, pick a watch face, or h
 - **Two modes:** *pinned to the desktop* (it stays behind your windows, like part of the wallpaper, and stays visible when you press Win+D) or *always on top* (a small clock you can drag anywhere).
 - **Extremely light:** about **4 MB of memory** and close to **0% CPU**. Wristless only wakes up when the display needs to change. No browser engine, no runtime, nothing to install alongside it.
 - **Easy to install:** a 4.5 MB installer on Windows, a normal app on macOS, an AppImage on Linux.
-- **Watch faces are just two small text files**, so you, or any AI chatbot, can make new ones in minutes.
+- **Watch faces are just two small text files**, so you, or any AI chatbot, can make new ones in minutes. Faces can even make decisions: a sun by day and a moon at night, your own phrases for every hour, countdowns to anything.
 - Several clocks at once (for example one per time zone), click-through mode, and it hides automatically during fullscreen games and videos.
 - Free, open source, and private: no account, no telemetry, no internet connection needed.
 
@@ -77,7 +77,8 @@ To uninstall: **Settings → Apps → Installed apps → Wristless → Uninstall
 | <img src="docs/faces/rings.png" height="130"><br>**Rings** | <img src="docs/faces/flip.png" height="110"><br>**Flip** | <img src="docs/faces/words.png" height="110"><br>**Words** |
 | <img src="docs/faces/terminal.png" height="90"><br>**Terminal** | <img src="docs/faces/segment.png" height="90"><br>**Segment**: 7-segment LEDs | <img src="docs/faces/binary.png" height="130"><br>**Binary** |
 | <img src="docs/faces/solar.png" height="200"><br>**Solar**: the planets where they really are right now | <img src="docs/faces/progress.png" height="130"><br>**Progress**: how much of the day, week, month and year is gone | <img src="docs/faces/melty.png" height="130"><br>**Melty**: time is melting |
-| <img src="docs/faces/vibes.png" height="120"><br>**Vibes**: "Coffee o'clock", "Food coma"… | <img src="docs/faces/weekend.png" height="110"><br>**Weekend**: the only countdown that matters | |
+| <img src="docs/faces/vibes.png" height="120"><br>**Vibes**: "Coffee o'clock", "Food coma"… | <img src="docs/faces/weekend.png" height="110"><br>**Weekend**: the only countdown that matters | <img src="docs/faces/sky.png" height="130"><br>**Sky**: sun by day, sunsets, and the real moon phase at night |
+| <img src="docs/faces/countdown.png" height="110"><br>**Countdown**: to any date you set in Settings | | |
 
 Every face can be recoloured in **Settings → Appearance**. The Solar face calculates the real positions of the planets and the Moon on your computer, using NASA JPL's orbital elements; it's accurate to about a degree, with no internet needed.
 
@@ -102,13 +103,14 @@ No AI or programming needed: if you can edit a text file, you can make a face.
 2. Open `face.svg` in the new folder with any text editor (Notepad is fine), change a colour, size or text, and save.
 3. The clock updates within a second.
 
-The friendly step-by-step guide **[HOW-TO-MAKE-FACES.md](assets/HOW-TO-MAKE-FACES.md)** walks you through building a face from scratch: placeholders, analog hands, progress rings, colour options, fonts, designing in Inkscape or Figma, and fixing common mistakes. It's also in your faces folder, and in Settings under **How to make faces by hand**.
+The friendly step-by-step guide **[HOW-TO-MAKE-FACES.md](assets/HOW-TO-MAKE-FACES.md)** walks you through building a face from scratch: placeholders, analog hands, progress rings, colour options, **conditions and your own phrases** (`{if hour24 < 12}…{else}…{end}`), countdowns, fonts, designing in Inkscape or Figma, and fixing common mistakes. It's also in your faces folder, and in Settings under **How to make faces by hand**.
 
 **For AI coding agents and power users:**
 
 ```sh
 wristless --faces-dir                                    # where faces live
 wristless --bring-back                                   # move all clocks to the middle of the main display
+wristless --reference                                    # every placeholder and function a face can use
 wristless --check-face my-face                           # lists any problems
 wristless --render-face my-face preview.png --time 10:09:30   # renders a PNG preview
 ```

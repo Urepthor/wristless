@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 300 200">
+  <!-- All the colours and positions come from [computed] in face.toml. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="{sky_top}"/>
+      <stop offset="0.85" stop-color="{horizon}"/>
+    </linearGradient>
+    <radialGradient id="sun-glow"><stop offset="0" stop-color="#fff3b0" stop-opacity="0.9"/><stop offset="1" stop-color="#ffd34d" stop-opacity="0"/></radialGradient>
+    <clipPath id="frame"><rect width="300" height="200" rx="22"/></clipPath>
+    <clipPath id="moon-disc"><circle r="11"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="300" height="200" fill="url(#sky)" fill-opacity="{bg_opacity}"/>
+
+    {if light < 0.45}
+    <!-- stars fade in as it gets dark -->
+    <g fill="#ffffff" fill-opacity="{= clamp(1 - light * 2.4, 0, 1)}">
+      <circle cx="30" cy="22" r="1"/><circle cx="62" cy="58" r="0.7"/><circle cx="96" cy="16" r="1.1"/>
+      <circle cx="130" cy="44" r="0.6"/><circle cx="168" cy="20" r="0.9"/><circle cx="204" cy="52" r="0.7"/>
+      <circle cx="236" cy="14" r="1"/><circle cx="268" cy="40" r="0.8"/><circle cx="286" cy="76" r="0.6"/>
+      <circle cx="18" cy="84" r="0.6"/><circle cx="148" cy="80" r="0.5"/><circle cx="220" cy="90" r="0.6"/>
+    </g>
+    {end}
+
+    {if sun_up}
+    <circle cx="{sun_x}" cy="{sun_y}" r="30" fill="url(#sun-glow)"/>
+    <circle cx="{sun_x}" cy="{sun_y}" r="13" fill="#ffd34d"/>
+    {end}
+
+    {if moon_up}
+    <!-- the real phase of tonight's moon: two shadow discs slide across through the month -->
+    <g transform="translate({moon_x} {moon_y})">
+      <circle r="11" fill="#f1efe4"/>
+      <g clip-path="url(#moon-disc)" fill="{sky_top}" fill-opacity="0.92">
+        <circle r="11.5" transform="translate({moon_age*-44} 0)"/>
+        <g transform="translate(44 0)"><circle r="11.5" transform="translate({moon_age*-44} 0)"/></g>
+      </g>
+    </g>
+    {end}
+
+    <path d="M0 160 Q60 132 120 150 T240 140 T300 146 V200 H0 Z" fill="{hills_far}"/>
+    <path d="M0 176 Q70 150 150 170 T300 164 V200 H0 Z" fill="{hills}"/>
+
+    <g font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" fill="#ffffff">
+      <text x="20" y="38" font-size="26" font-weight="600" fill-opacity="0.95">{time}</text>
+      <text x="21" y="54" font-size="10" letter-spacing="1.5" fill-opacity="0.75">{date|upper}</text>
+    </g>
+  </g>
+</svg>

@@ -33,10 +33,24 @@ impl Renderer {
         Renderer { fontdb: Arc::new(db), loaded_fonts: HashSet::new(), mapped: HashSet::new() }
     }
 
-    /// Fill the face's placeholders for this clock and moment. Returns the final SVG text.
-    pub fn fill(face: &Face, clock: &ClockCfg, tokens: &HashMap<&'static str, String>, out: &mut String) {
+    /// Fill the face's placeholders for this clock and moment into `out` (the final SVG text).
+    /// `[computed]` values are worked out first, in order, so later ones can use earlier ones.
+    pub fn fill(
+        face: &Face,
+        clock: &ClockCfg,
+        tokens: &HashMap<&'static str, String>,
+        now: &jiff::ZonedDateTime,
+        out: &mut String,
+    ) -> Result<(), String> {
         let vars: BTreeMap<String, String> = face.var_values(&clock.vars);
-        face.template.render(|name| vars.get(name).cloned().or_else(|| tokens.get(name).cloned()), out);
+        let mut computed: HashMap<&str, String> = HashMap::new();
+        for (name, expr) in &face.computed {
+            let lookup = |n: &str| computed.get(n).cloned().or_else(|| vars.get(n).cloned()).or_else(|| tokens.get(n).cloned());
+            let value = expr.eval(&lookup, now).map_err(|e| format!("face.toml [computed] {name}: {e}"))?;
+            computed.insert(name, value.to_text());
+        }
+        let lookup = |n: &str| computed.get(n).cloned().or_else(|| vars.get(n).cloned()).or_else(|| tokens.get(n).cloned());
+        face.template.render(&lookup, now, out).map_err(|e| format!("face.svg: {e}"))
     }
 
     /// Render SVG text at `scale` (1.0 = the SVG's own size in pixels).
@@ -151,11 +165,14 @@ mod bench {
         println!("font db load: {:?}", t0.elapsed());
         let lib = Library::load(std::path::Path::new("does-not-exist"));
         let c = ClockCfg { seconds: true, ..ClockCfg::default() };
-        for id in ["pill", "classic", "mono", "flip", "segment", "binary", "solar", "progress", "vibes", "weekend", "melty"] {
+        for id in
+            ["pill", "classic", "mono", "flip", "segment", "binary", "solar", "progress", "vibes", "weekend", "melty", "sky", "countdown"]
+        {
             let face = lib.get(id);
-            let tokens = crate::clock::tokens(&crate::clock::now_in(""), &c);
+            let now = crate::clock::now_in("");
+            let tokens = crate::clock::tokens(&now, &c);
             let mut svg = String::new();
-            Renderer::fill(face, &c, &tokens, &mut svg);
+            Renderer::fill(face, &c, &tokens, &now, &mut svg).unwrap();
             let _ = r.render(face, &svg, 1.0).unwrap();
             let t = std::time::Instant::now();
             for _ in 0..50 {

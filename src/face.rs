@@ -17,7 +17,22 @@ macro_rules! builtin {
 
 /// (id, face.toml, face.svg)
 pub const BUILTIN: &[(&str, &str, &str)] = builtin!(
-    "pill", "mono", "classic", "rings", "flip", "words", "terminal", "segment", "binary", "solar", "progress", "vibes", "weekend", "melty"
+    "pill",
+    "mono",
+    "classic",
+    "rings",
+    "flip",
+    "words",
+    "terminal",
+    "segment",
+    "binary",
+    "solar",
+    "progress",
+    "vibes",
+    "weekend",
+    "melty",
+    "sky",
+    "countdown"
 );
 
 pub const FACES_MD: &str = include_str!("../assets/FACES.md");
@@ -48,6 +63,8 @@ pub struct Face {
     pub dir: Option<PathBuf>,
     pub template: Template,
     pub vars: Vec<Var>,
+    /// `[computed]` values from face.toml, evaluated in order on every redraw.
+    pub computed: Vec<(String, crate::expr::Expr)>,
 }
 
 #[derive(Deserialize)]
@@ -59,6 +76,8 @@ struct Meta {
     description: String,
     #[serde(default)]
     vars: toml::Table,
+    #[serde(default)]
+    computed: toml::Table,
 }
 
 #[derive(Deserialize)]
@@ -91,6 +110,12 @@ impl Face {
             };
             vars.push(Var { label: spec.label.unwrap_or_else(|| key.clone()), key, kind, default });
         }
+        let mut computed = Vec::new();
+        for (key, value) in meta.computed {
+            let src = value.as_str().ok_or(format!("face.toml [computed] {key}: put the expression in quotes"))?;
+            let e = crate::expr::Expr::parse(src).map_err(|e| format!("face.toml [computed] {key}: {e}"))?;
+            computed.push((key, e));
+        }
         if !svg_src.contains("<svg") {
             return Err("face.svg does not contain an <svg> element".into());
         }
@@ -100,8 +125,9 @@ impl Face {
             author: meta.author,
             description: meta.description,
             dir,
-            template: Template::parse(svg_src),
+            template: Template::parse(svg_src).map_err(|e| format!("face.svg {e}"))?,
             vars,
+            computed,
         })
     }
 
@@ -274,7 +300,9 @@ mod tests {
         for (id, t, s) in BUILTIN {
             let f = Face::parse(id, t, s, None).unwrap();
             for name in f.template.names() {
-                let known = crate::clock::TOKENS.iter().any(|(t, _)| *t == name) || f.vars.iter().any(|v| v.key == name);
+                let known = crate::clock::TOKENS.iter().any(|(t, _)| *t == name)
+                    || f.vars.iter().any(|v| v.key == name)
+                    || f.computed.iter().any(|(k, _)| k == name);
                 assert!(known, "face {id} uses unknown placeholder {{{name}}}");
             }
         }

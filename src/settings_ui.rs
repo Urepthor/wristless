@@ -157,9 +157,10 @@ impl SettingsApp {
     /// Render a face for this clock, scaled to fit `max` (in points).
     fn render_fit(&mut self, c: &ClockCfg, face_id: &str, max: egui::Vec2, ppp: f32) -> Option<(String, resvg::tiny_skia::Pixmap)> {
         let face = self.lib.get(face_id).clone();
-        let tokens = clock::tokens(&clock::now_in(&c.timezone), c);
+        let now = clock::now_in(&c.timezone);
+        let tokens = clock::tokens(&now, c);
         let mut svg = String::new();
-        Renderer::fill(&face, c, &tokens, &mut svg);
+        Renderer::fill(&face, c, &tokens, &now, &mut svg).ok()?;
         let base = self.renderer.render(&face, &svg, 1.0).ok()?;
         let fit = (max.x / base.width() as f32).min(max.y / base.height() as f32).min(1.6);
         let px = self.renderer.render(&face, &svg, fit * ppp).ok()?;

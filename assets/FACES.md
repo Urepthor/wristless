@@ -73,6 +73,42 @@ Modifiers:
 - `{S2|bit0}` … `{S2|bit3}` give bit 0 (worth 1), bit 1 (2), bit 2 (4) or bit 3 (8) of a number, for **binary clocks**.
 - `{min_frac*360}` multiplies a number, after any modifier. This is useful for progress rings: `stroke-dasharray="{min_frac*603.2} 999"`, where 603.2 is the circle's circumference (2πr). It also works with negative numbers: `{mars_deg*-1}`.
 
+## Logic: conditions, calculations and your own values
+
+Faces can make decisions. Wristless evaluates all of this safely on every redraw: there are no loops and no access to anything outside these values.
+
+**Conditional blocks** (anywhere in face.svg; they can be nested):
+```svg
+{if hour24 >= 6 and hour24 < 18}
+  <circle cx="240" cy="50" r="20" fill="#ffd34d"/>          <!-- day: sun -->
+{elif hour24 >= 18 and hour24 < 21}
+  <rect width="300" height="200" fill="#ff9a5c"/>           <!-- evening -->
+{else}
+  <circle cx="240" cy="50" r="14" fill="#f1efe4"/>          <!-- night: moon -->
+{end}
+```
+
+**Inline results:** `{= expression}` inserts the result, for example `fill="{= hour24 < 12 ? '#ffd34d' : '#7aa2ff'}"` or `cx="{= 20 + day_frac * 260}"`.
+
+**Your own values:** add a `[computed]` table to face.toml. Each entry is an expression, evaluated in order, so later entries can use earlier ones. Use them in the SVG as `{name}`, or inside other expressions:
+```toml
+[computed]
+t     = "hour24 + minute / 60"
+light = "clamp(min((t - 6) / 2, (20 - t) / 2), 0, 1)"      # 0 night .. 1 day
+sky   = "mix('#03050f', '#3d8fe0', light)"                  # blends colours
+mood  = "t < 9 ? 'Coffee first' : t < 12 ? 'Focus time' : t < 14 ? 'Lunch!' : 'Keep going'"
+tip   = "pick(doy, 'Drink water', 'Stretch', 'Call a friend')"   # changes every day
+left  = "until(target)"                                     # target can be a [vars] text option
+```
+
+**Expression syntax:**
+- Values: numbers (`12`, `0.5`), text in quotes (`'hello'` or `"hello"`), and names (any placeholder from the table above, any `[vars]` entry, any `[computed]` entry).
+- Operators: `+ - * / %`, `== != < <= > >=`, `and or not` (also `&& || !`), `condition ? a : b`, and parentheses. `+` joins text (`'Hi ' + label`). Comparisons give 1 or 0. Dividing by 0 gives 0.
+- Text that looks like a number is a number, so `hour < 12` works even though `{hour}` shows `07`. For logic, the numeric names `hour24`, `minute`, `second`, `wday` (1 = Monday … 7 = Sunday), `day`, `MM` and `yyyy` are the easiest to use.
+- Inside SVG attributes, put text in single quotes: `fill="{= x ? 'red' : 'blue'}"`.
+- Functions: `min(a, b, …)`, `max(…)`, `abs(x)`, `floor(x)`, `ceil(x)`, `round(x)` / `round(x, decimals)`, `clamp(x, lo, hi)`, `sqrt(x)`, `pow(x, y)`, `sin(degrees)`, `cos(degrees)`, `between(x, lo, hi)` (1 if lo ≤ x < hi), `mix(a, b, t)` (numbers **or** `#rrggbb` colours, t from 0 to 1), `pick(i, a, b, c, …)` (item i counting from 0, wrapping around), `pad(x, width)` (`pad(7, 2)` = `07`), `fixed(x, decimals)`, `upper(s)`, `lower(s)`, `until(when)` (seconds until `"2026-12-25"`, `"2026-12-25 18:30"`, or the next `"12-25"` (yearly), `"18:00"` (daily), `"fri 17:00"` (weekly)), `since(date)` (seconds since `"2019-06-01"`), `duration(seconds)` (`2d 6h 12m`), `duration_long(seconds)` (`2 days 6 hours`).
+- Mistakes (an unknown name, a missing `{end}`, `=` instead of `==`) show as a red message on the clock that names the line, and `wristless --check-face` tests the face at many times of day so errors in other branches are caught too. `wristless --reference` lists every name and function.
+
 ## Rules and tips
 
 1. **Prefer `{time}` and `{date}`** for text clocks, so the user's 12/24h, seconds and date-format settings apply. Leave room for the longest value: `12:34:56 PM`.

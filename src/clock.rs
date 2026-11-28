@@ -56,6 +56,11 @@ pub const TOKENS: &[(&str, &str)] = &[
     ("words_hour", "fuzzy hour word, e.g. \"four\" or \"four o'clock\""),
     ("blink", "1 on even seconds, 0 on odd seconds"),
     ("bg_opacity", "background opacity chosen by the user (0-1)"),
+    ("hour24", "hour 0-23 as a number (handy in conditions)"),
+    ("minute", "minute 0-59 as a number"),
+    ("second", "second 0-59 as a number"),
+    ("wday", "day of the week as a number: 1 = Monday ... 7 = Sunday"),
+    ("unix", "seconds since 1970 (Unix time)"),
     ("day_pct", "percent of the day done, 0-100"),
     ("week_frac", "0 to 1 over the week (Monday to Sunday)"),
     ("week_pct", "percent of the week done"),
@@ -165,6 +170,11 @@ pub fn tokens(z: &Zoned, c: &ClockCfg) -> HashMap<&'static str, String> {
     t.insert("words_hour", words_hour);
     t.insert("blink", if s % 2 == 0 { "1" } else { "0" }.into());
     t.insert("bg_opacity", fmt(c.background_opacity.clamp(0.0, 1.0) as f64));
+    t.insert("hour24", hh24.to_string());
+    t.insert("minute", m.to_string());
+    t.insert("second", s.to_string());
+    t.insert("wday", (z.weekday().to_monday_one_offset()).to_string());
+    t.insert("unix", z.timestamp().as_second().to_string());
 
     // Progress through the day, week, month and year.
     let monday_index = z.weekday().to_monday_zero_offset() as f64;

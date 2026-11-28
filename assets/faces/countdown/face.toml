@@ -1,0 +1,18 @@
+name = "Countdown"
+author = "Wristless"
+description = "Counts down to anything: a birthday, a holiday, a launch, home time. Set the event and date in Settings > Appearance."
+
+[vars]
+event = { type = "text", default = "New Year", label = "Event" }
+target = { type = "text", default = "01-01", label = "When (2026-12-25, 12-25 = every year, 17:00 = every day, fri 17:00 = every week)" }
+bg = { type = "color", default = "#14111f", label = "Background" }
+fg = { type = "color", default = "#ffffff", label = "Text" }
+accent = { type = "color", default = "#ff6ad5", label = "Accent" }
+
+[computed]
+left = "until(target)"
+days = "floor(left / 86400)"
+# "It's today!" from midnight on the day itself (yearly dates) or once a one-off date has passed.
+is_today = "(left <= 0 and left > -86400) or left > 364 * 86400"
+headline = "is_today ? 'Today!' : left <= 0 ? 'Done!' : days >= 2 ? days + ' days' : duration(left)"
+detail = "is_today ? 'Happy ' + event + '!' : left <= 0 ? event + ' has passed' : 'until ' + event"

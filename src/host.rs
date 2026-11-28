@@ -199,16 +199,21 @@ impl App {
         }
         let Some(c) = self.cfg.clock(&w.id) else { return };
         let face = self.lib.get(&c.face);
-        let tokens = clock::tokens(&clock::now_in(&c.timezone), c);
+        let now = clock::now_in(&c.timezone);
+        let tokens = clock::tokens(&now, c);
         let mut svg = String::with_capacity(w.last_svg.capacity().max(1024));
-        Renderer::fill(face, c, &tokens, &mut svg);
+        let filled = Renderer::fill(face, c, &tokens, &now, &mut svg);
+        if let Err(e) = &filled {
+            svg = format!("error: {e}"); // still lets "nothing changed" skip repeated renders
+        }
         let scale = c.scale.clamp(0.25, 4.0) * w.window.scale_factor() as f32;
         if svg == w.last_svg && scale == w.last_scale {
             return; // nothing visible changed: skip the render entirely
         }
-        let pixmap = match self.lib.error_for(&c.face) {
-            Some(err) => self.renderer.error_badge(&c.face, err, scale),
-            None => self.renderer.render(face, &svg, scale).unwrap_or_else(|e| self.renderer.error_badge(&face.id, &e, scale)),
+        let pixmap = match (self.lib.error_for(&c.face), filled) {
+            (Some(err), _) => self.renderer.error_badge(&c.face, err, scale),
+            (None, Err(e)) => self.renderer.error_badge(&face.id, &e, scale),
+            (None, Ok(())) => self.renderer.render(face, &svg, scale).unwrap_or_else(|e| self.renderer.error_badge(&face.id, &e, scale)),
         };
         let (pw, ph) = (pixmap.width() as i32, pixmap.height() as i32);
         let size_changed = w.size != (pw as u32, ph as u32);

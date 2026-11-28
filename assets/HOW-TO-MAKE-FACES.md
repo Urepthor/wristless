@@ -243,6 +243,68 @@ Use them in `face.svg` just like placeholders: `fill="{accent}"`, `stdDeviation=
 
 ---
 
+## 7b. Make it smart: conditions, calculations and your own phrases
+
+Faces can make decisions. For example, they can show a sun during the day and a moon at night, or say something different depending on the time.
+
+**Show something only at certain times.** Wrap it in `{if …}` … `{end}`:
+
+```svg
+{if hour24 >= 7 and hour24 < 19}
+  <circle cx="240" cy="50" r="20" fill="#ffd34d"/>     <!-- sun, from 7:00 to 18:59 -->
+{else}
+  <circle cx="240" cy="50" r="14" fill="#f1efe4"/>     <!-- moon the rest of the time -->
+{end}
+```
+
+You can add as many in-between steps as you like with `{elif …}`, and you can put `{if}` blocks inside each other. `hour24` is the hour from 0 to 23. Other handy names are `minute`, `wday` (1 = Monday … 7 = Sunday), `day`, `MM` (month number) and `yyyy`.
+
+**Calculate a value right in the drawing** with `{= …}`:
+
+```svg
+<rect width="300" height="200" fill="{= hour24 < 12 ? '#ffe9a8' : '#a8c8ff'}"/>
+<circle cx="{= 20 + day_frac * 260}" cy="40" r="10" fill="#ffd34d"/>   <!-- moves across during the day -->
+```
+
+`condition ? this : that` means "if the condition is true, use *this*, otherwise *that*". Inside SVG attributes, put text in 'single quotes'.
+
+**Your own phrases and values.** For anything bigger, add a `[computed]` section to `face.toml`. Each line works out a value that you can then use in `face.svg` as `{name}`:
+
+```toml
+[computed]
+t    = "hour24 + minute / 60"        # 13.5 means 13:30
+mood = "t < 7 ? 'Too early.' : t < 9 ? 'Coffee first.' : t < 12 ? 'Getting things done' : t < 13.5 ? 'Lunch!' : t < 17 ? 'Afternoon slump' : 'Off duty'"
+tip  = "pick(doy, 'Drink some water', 'Stand up and stretch', 'Text a friend', 'Go outside')"
+```
+
+```svg
+<text x="20" y="60" font-size="22">{mood}</text>
+<text x="20" y="90" font-size="12">Today's tip: {tip}</text>
+```
+
+`pick(doy, …)` picks a different item every day of the year (`doy`). Use `pick(hour24, …)` for every hour, or `pick(minute, …)` for every minute.
+
+**Countdowns and "days since".** `until(…)` gives the number of seconds until a moment, and `duration(…)` turns seconds into readable text:
+
+```toml
+[vars]
+target = { type = "text", default = "12-25", label = "Count down to" }
+
+[computed]
+left = "until(target)"
+```
+
+```svg
+<text x="20" y="60" font-size="30">{= duration(left)}</text>       <!-- 29d 6h 12m -->
+<text x="20" y="90" font-size="14">{= floor(left / 86400)} sleeps to go</text>
+```
+
+`until` understands `"2026-12-25"` (a date), `"2026-12-25 18:30"` (a date and time), `"12-25"` (every year), `"17:00"` (every day) and `"fri 17:00"` (every week). `since("2019-06-01")` counts upwards instead, which is great for "days together" or "days without coffee". Because the target is a `[vars]` text option, people can change it in **Settings → Appearance** without touching the files.
+
+**Blending colours.** `mix(colour1, colour2, amount)` blends two colours. Amount 0 gives the first colour, 1 the second, and 0.5 halfway. The built-in **Sky** face uses this to fade the sky from night to sunrise to day. Make an editable copy of **Sky** or **Countdown** to see complete examples.
+
+**If you make a mistake** (a misspelled name, a forgotten `{end}`, `=` instead of `==`), the clock shows a red message saying what's wrong and on which line. The full list of names and functions is in `FACES.md`.
+
 ## 8. Fonts
 
 - List fonts most people have, with fallbacks: `font-family="Segoe UI, Helvetica Neue, Arial, sans-serif"`. Segoe UI is on Windows, Helvetica Neue on macOS, and Arial is almost everywhere.

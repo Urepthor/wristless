@@ -4,6 +4,7 @@
 mod astro;
 mod clock;
 mod config;
+mod expr;
 mod face;
 mod host;
 mod menu;
@@ -31,6 +32,7 @@ Usage:
   wristless --render-face <FACE> <OUT.png> [--time HH:MM:SS] [--date YYYY-MM-DD] [--scale N]
                                      Render a face to a PNG image (great for AI previews)
   wristless --bring-back             Move all clocks to the center of the main display
+  wristless --reference              List every placeholder and function faces can use
   wristless --faces-dir              Print the folder where your watch faces live
   wristless --version
 
@@ -65,6 +67,18 @@ fn main() -> ExitCode {
         }
         Some("--faces-dir") => {
             println!("{}", Paths::get().faces.display());
+            ExitCode::SUCCESS
+        }
+        Some("--reference") => {
+            println!("Placeholders (use as {{name}}, or by name inside {{= ...}}, {{if ...}} and [computed]):\n");
+            for (name, what) in clock::TOKENS {
+                println!("  {name:<14} {what}");
+            }
+            println!("\nFunctions (inside {{= ...}}, {{if ...}} and [computed]):\n");
+            for (name, what) in expr::FUNCTIONS {
+                println!("  {name:<30} {what}");
+            }
+            println!("\nFull guide: FACES.md in the faces folder ({})", Paths::get().faces.display());
             ExitCode::SUCCESS
         }
         Some("--version" | "-V") => {
@@ -127,9 +141,21 @@ fn check_face(arg: Option<&String>) -> ExitCode {
         }
     };
     let mut problems = Vec::new();
+    let known = |name: &str| {
+        clock::TOKENS.iter().any(|(t, _)| *t == name)
+            || face.vars.iter().any(|v| v.key == name)
+            || face.computed.iter().any(|(k, _)| k == name)
+    };
     for name in face.template.names() {
-        if !clock::TOKENS.iter().any(|(t, _)| *t == name) && !face.vars.iter().any(|v| v.key == name) {
-            problems.push(format!("unknown placeholder {{{name}}} (not a built-in value and not declared in [vars])"));
+        if !known(name) {
+            problems.push(format!("face.svg uses unknown name \"{name}\" (not a built-in value, and not in [vars] or [computed])"));
+        }
+    }
+    for (key, expr) in &face.computed {
+        let mut used = Vec::new();
+        expr.idents(&mut used);
+        for name in used.into_iter().filter(|n| !known(n)) {
+            problems.push(format!("[computed] {key} uses unknown name \"{name}\""));
         }
     }
     for v in &face.vars {
@@ -137,17 +163,37 @@ fn check_face(arg: Option<&String>) -> ExitCode {
             problems.push(format!("[vars] {}: default \"{}\" is not a #rrggbb color", v.key, v.default));
         }
     }
+    // Try the face at many moments (every 2 hours on a weekday and on a weekend day, 12h and 24h),
+    // so mistakes hiding in a branch that isn't active right now are caught too.
     let mut renderer = render::Renderer::new();
-    let mut c = ClockCfg::default();
-    for (seconds, h12) in [(false, false), (true, true)] {
-        c.seconds = seconds;
-        c.hour_format = if h12 { config::HourFormat::H12 } else { config::HourFormat::H24 };
-        let tokens = clock::tokens(&clock::now_in(""), &c);
-        let mut svg = String::new();
-        render::Renderer::fill(&face, &c, &tokens, &mut svg);
-        if let Err(e) = renderer.render(&face, &svg, 1.0) {
-            problems.push(e);
-            break;
+    let mut seen = std::collections::HashSet::new();
+    'moments: for date in ["2026-11-25", "2026-11-28"] {
+        for hour in (0..24).step_by(2) {
+            for (seconds, h12) in [(false, false), (true, true)] {
+                let c = ClockCfg {
+                    seconds,
+                    hour_format: if h12 { config::HourFormat::H12 } else { config::HourFormat::H24 },
+                    ..ClockCfg::default()
+                };
+                let when = format!("{date}T{hour:02}:17:42");
+                let now = when
+                    .parse::<jiff::civil::DateTime>()
+                    .ok()
+                    .and_then(|dt| dt.to_zoned_datetime(jiff::tz::TimeZone::UTC).ok())
+                    .expect("valid sample time");
+                let tokens = clock::tokens(&now, &c);
+                let mut svg = String::new();
+                let result =
+                    render::Renderer::fill(&face, &c, &tokens, &now, &mut svg).and_then(|()| renderer.render(&face, &svg, 1.0).map(|_| ()));
+                if let Err(e) = result
+                    && seen.insert(e.clone())
+                {
+                    problems.push(format!("{e} (at {hour:02}:17 on {date})"));
+                    if problems.len() > 5 {
+                        break 'moments;
+                    }
+                }
+            }
         }
     }
     println!("Face \"{}\" ({})", face.name, face.id);
@@ -201,7 +247,10 @@ fn render_face(args: &[String]) -> ExitCode {
     let c = ClockCfg { seconds: true, ..ClockCfg::default() };
     let tokens = clock::tokens(&now, &c);
     let mut svg = String::new();
-    render::Renderer::fill(&face, &c, &tokens, &mut svg);
+    if let Err(e) = render::Renderer::fill(&face, &c, &tokens, &now, &mut svg) {
+        eprintln!("ERROR: {e}");
+        return ExitCode::FAILURE;
+    }
     let mut renderer = render::Renderer::new();
     match renderer.render(&face, &svg, scale).map(|p| p.save_png(out)) {
         Ok(Ok(())) => {
