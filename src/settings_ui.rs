@@ -8,7 +8,7 @@ use std::time::{Duration, Instant, SystemTime};
 use eframe::egui::{self, Color32, RichText, TextureHandle, TextureOptions, vec2};
 
 use crate::clock::{self, DATE_PRESETS};
-use crate::config::{ClockCfg, Config, HourFormat, Mode, Paths, Show, mtime};
+use crate::config::{ClockCfg, Config, HourFormat, Mode, Paths, Show, State, mtime};
 use crate::face::{FACES_MD, Library, VarKind};
 use crate::render::{self, Renderer};
 use crate::util;
@@ -499,7 +499,7 @@ impl eframe::App for SettingsApp {
                     }
                 });
                 if ui.button("+ Add clock").clicked() {
-                    let template = self.cfg.clock(&self.selected).cloned();
+                    let template = self.cfg.clock(&self.selected).cloned().or_else(|| State::load(&self.paths.state).last_removed);
                     self.selected = self.cfg.add_clock(template.as_ref());
                 }
                 if self.cfg.clock(&self.selected).is_some() && ui.button("Remove").clicked() {

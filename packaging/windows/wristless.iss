@@ -14,7 +14,6 @@ AppPublisher=Wristless contributors
 AppPublisherURL=https://github.com/Urepthor/wristless
 AppSupportURL=https://github.com/Urepthor/wristless/issues
 DefaultDirName={localappdata}\Programs\Wristless
-DefaultGroupName=Wristless
 DisableProgramGroupPage=yes
 DisableDirPage=yes
 PrivilegesRequired=lowest
@@ -36,8 +35,8 @@ Source: "..\..\target\release\wristless.exe"; DestDir: "{app}"; DestName: "Wrist
 Source: "..\..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\Wristless"; Filename: "{app}\Wristless.exe"
-Name: "{group}\Wristless Settings"; Filename: "{app}\Wristless.exe"; Parameters: "--settings"
+; Same location the app registers itself in, so Windows Search finds exactly one "Wristless".
+Name: "{userprograms}\Wristless"; Filename: "{app}\Wristless.exe"
 Name: "{userdesktop}\Wristless"; Filename: "{app}\Wristless.exe"; Tasks: desktopicon
 
 [Run]

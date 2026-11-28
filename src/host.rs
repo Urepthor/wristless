@@ -30,6 +30,7 @@ struct Widget {
     last_svg: String,
     last_scale: f32,
     needs_placement: bool,
+    size: (u32, u32),
 }
 
 struct App {
@@ -45,6 +46,7 @@ struct App {
     tray: tray::Tray,
     hidden_for_fullscreen: bool,
     started: bool,
+    monitors: Vec<[i32; 4]>,
 }
 
 pub fn run() {
@@ -81,10 +83,13 @@ pub fn run() {
         tray: tray::Tray::new(),
         hidden_for_fullscreen: false,
         started: false,
+        monitors: Vec::new(),
         cfg,
         paths,
     };
     util::apply_autostart(app.cfg.start_with_system);
+    platform::register_app();
+    platform::sync_theme();
     let _ = event_loop.run_app(&mut app);
 }
 
@@ -119,14 +124,9 @@ impl App {
             use winit::platform::x11::{WindowAttributesExtX11, WindowType};
             attrs = attrs.with_x11_window_type(vec![WindowType::Utility]);
         }
+        // Restore the saved position; keep_in_view() pulls it back on screen if monitors changed.
         let saved = self.state.positions.get(&c.id).copied();
-        let on_screen = saved.is_some_and(|[x, y]| {
-            el.available_monitors().any(|m| {
-                let (p, s) = (m.position(), m.size());
-                x + 40 > p.x && y + 20 > p.y && x < p.x + s.width as i32 - 40 && y < p.y + s.height as i32 - 20
-            })
-        });
-        if let (Some([x, y]), true) = (saved, on_screen) {
+        if let Some([x, y]) = saved {
             attrs = attrs.with_position(PhysicalPosition::new(x, y));
         }
         match platform::create_window(el, attrs) {
@@ -138,7 +138,8 @@ impl App {
                     applied: c.clone(),
                     last_svg: String::new(),
                     last_scale: 0.0,
-                    needs_placement: !on_screen,
+                    needs_placement: saved.is_none(),
+                    size: (0, 0),
                 };
                 Self::apply_window_flags(&mut w, c);
                 self.widgets.push(w);
@@ -156,6 +157,11 @@ impl App {
 
     /// Make the windows match the settings: create, update or remove clocks.
     fn reconcile(&mut self, el: &ActiveEventLoop) {
+        // Remember a removed clock, so the next one added gets its face and settings back.
+        if let Some(gone) = self.widgets.iter().rev().find(|w| self.cfg.clock(&w.id).is_none()) {
+            self.state.last_removed = Some(gone.applied.clone());
+            self.state_dirty = Some(Instant::now());
+        }
         self.widgets.retain(|w| self.cfg.clock(&w.id).is_some());
         for c in self.cfg.clocks.clone() {
             match self.widgets.iter_mut().find(|w| w.id == c.id) {
@@ -188,9 +194,14 @@ impl App {
             None => self.renderer.render(face, &svg, scale).unwrap_or_else(|e| self.renderer.error_badge(&face.id, &e, scale)),
         };
         let (pw, ph) = (pixmap.width() as i32, pixmap.height() as i32);
+        let size_changed = w.size != (pw as u32, ph as u32);
+        w.size = (pw as u32, ph as u32);
         w.surface.present(&w.window, pixmap, !c.click_through);
         w.last_svg = svg;
         w.last_scale = scale;
+        if size_changed && !w.needs_placement {
+            keep_in_view(&w.window, w.size);
+        }
         if w.needs_placement {
             w.needs_placement = false;
             let index = i as i32;
@@ -244,7 +255,16 @@ impl App {
             self.render(i);
         }
         platform::maintain();
+        platform::sync_theme();
+        // Monitors added, removed or rearranged: make sure every clock is still visible.
+        let monitors = monitor_signature(el);
+        if monitors != self.monitors {
+            self.monitors = monitors;
+            self.widgets.iter().for_each(|w| keep_in_view(&w.window, w.size));
+        }
         if self.state_dirty.is_some_and(|t| t.elapsed() > Duration::from_millis(800)) {
+            // A drag just ended: pull the clock back if it was dropped partly off screen.
+            self.widgets.iter().for_each(|w| keep_in_view(&w.window, w.size));
             self.state_dirty = None;
             let _ = self.state.save(&self.paths.state);
         }
@@ -265,7 +285,7 @@ impl App {
             ["app", "faces"] => util::open_path(&self.paths.faces.to_string_lossy()),
             ["app", "github"] => util::open_path("https://github.com/Urepthor/wristless"),
             ["app", "new"] => {
-                let template = self.cfg.clocks.last().cloned();
+                let template = self.cfg.clocks.last().cloned().or_else(|| self.state.last_removed.clone());
                 self.cfg.add_clock(template.as_ref());
                 self.save_cfg(el);
             }
@@ -378,5 +398,45 @@ impl ApplicationHandler<UserEvent> for App {
 
     fn exiting(&mut self, _el: &ActiveEventLoop) {
         let _ = self.state.save(&self.paths.state);
+    }
+}
+
+fn monitor_signature(el: &ActiveEventLoop) -> Vec<[i32; 4]> {
+    el.available_monitors().map(|m| [m.position().x, m.position().y, m.size().width as i32, m.size().height as i32]).collect()
+}
+
+/// Move a clock fully onto the monitor it overlaps most (or the nearest one if it's entirely off
+/// screen, e.g. after unplugging a monitor).
+fn keep_in_view(window: &Window, size: (u32, u32)) {
+    let Ok(pos) = window.outer_position() else { return };
+    let (w, h) = (size.0 as i32, size.1 as i32);
+    if w == 0 || h == 0 {
+        return;
+    }
+    let mut monitors = platform::work_areas();
+    if monitors.is_empty() {
+        monitors =
+            window.available_monitors().map(|m| [m.position().x, m.position().y, m.size().width as i32, m.size().height as i32]).collect();
+    }
+    let overlap = |m: &[i32; 4]| {
+        let ox = (pos.x + w).min(m[0] + m[2]) - pos.x.max(m[0]);
+        let oy = (pos.y + h).min(m[1] + m[3]) - pos.y.max(m[1]);
+        ox.max(0) as i64 * oy.max(0) as i64
+    };
+    let distance = |m: &[i32; 4]| {
+        let (dx, dy) = ((m[0] + m[2] / 2 - (pos.x + w / 2)) as i64, (m[1] + m[3] / 2 - (pos.y + h / 2)) as i64);
+        dx * dx + dy * dy
+    };
+    let best = match monitors.iter().max_by_key(|m| overlap(m)) {
+        Some(m) if overlap(m) > 0 => m,
+        _ => match monitors.iter().min_by_key(|m| distance(m)) {
+            Some(m) => m,
+            None => return,
+        },
+    };
+    let x = pos.x.min(best[0] + best[2] - w).max(best[0]);
+    let y = pos.y.min(best[1] + best[3] - h).max(best[1]);
+    if (x, y) != (pos.x, pos.y) {
+        window.set_outer_position(PhysicalPosition::new(x, y));
     }
 }

@@ -33,7 +33,7 @@ Pin it to your desktop or float it on top of everything, pick a watch face, or h
 
 1. Download **[Wristless-Setup.exe](https://github.com/Urepthor/wristless/releases/latest/download/Wristless-Setup.exe)**.
 2. Double-click it and click **Install**. No administrator rights are needed.
-3. The clock appears in the top-right corner of your screen, and a ◷ icon appears in the system tray.
+3. The clock appears in the top-right corner of your screen, and a ◷ icon appears in the system tray. Later, just type **Wristless** in Windows Search or the Start menu to open it again.
 
 > **"Windows protected your PC"?** This message appears for new apps that aren't code-signed yet. Click **More info** → **Run anyway**. Wristless is open source, so you can read every line of code here.
 
@@ -61,7 +61,7 @@ To uninstall: **Settings → Apps → Installed apps → Wristless → Uninstall
 
 ## Using Wristless
 
-- **Move** a clock: drag it.
+- **Move** a clock: drag it. Clocks remember their face, size and position. If a monitor is unplugged or a clock ends up off screen, Wristless moves it back into view automatically.
 - **Options:** right-click a clock (Windows and macOS), or use the tray / menu-bar icon. From there you can switch between *Always on top* and *Pin to desktop*, change the watch face or size, lock it, add more clocks, open Settings, or quit.
 - **Settings window:** double-click the tray icon, choose **Settings…**, or start Wristless a second time. Changes apply instantly.
 - **Click-through** makes clicks pass straight through the clock to whatever is underneath. To undo it, use **Unlock all clocks** in the tray menu.

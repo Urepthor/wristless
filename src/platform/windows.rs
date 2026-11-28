@@ -10,7 +10,7 @@ use tray_icon::menu::{ContextMenu, Menu};
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, SIZE, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::{
     AC_SRC_ALPHA, AC_SRC_OVER, BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BLENDFUNCTION, CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS,
-    DeleteDC, DeleteObject, HBITMAP, HDC, HGDIOBJ, SelectObject,
+    DeleteDC, DeleteObject, HBITMAP, HDC, HGDIOBJ, SelectObject, SetWindowRgn,
 };
 use windows_sys::Win32::System::Console::{ATTACH_PARENT_PROCESS, AttachConsole, GetStdHandle, STD_OUTPUT_HANDLE};
 
@@ -19,9 +19,10 @@ use windows_sys::Win32::UI::Shell::{
     SHQueryUserNotificationState, SetWindowSubclass,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    FindWindowW, GW_HWNDNEXT, GW_HWNDPREV, GWL_EXSTYLE, GetClassNameW, GetWindow, GetWindowLongPtrW, HWND_BOTTOM, HWND_TOP, MA_NOACTIVATE,
-    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetWindowLongPtrW, SetWindowPos, ULW_ALPHA, UpdateLayeredWindow, WINDOWPOS,
-    WM_MOUSEACTIVATE, WM_WINDOWPOSCHANGING, WS_EX_APPWINDOW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
+    FindWindowW, GW_HWNDNEXT, GW_HWNDPREV, GWL_EXSTYLE, GWL_STYLE, GetClassNameW, GetWindow, GetWindowLongPtrW, HWND_BOTTOM, HWND_TOP,
+    MA_NOACTIVATE, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetWindowLongPtrW, SetWindowPos, ULW_ALPHA,
+    UpdateLayeredWindow, WINDOWPOS, WM_MOUSEACTIVATE, WM_WINDOWPOSCHANGING, WS_CAPTION, WS_EX_APPWINDOW, WS_EX_LAYERED, WS_EX_NOACTIVATE,
+    WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_POPUP, WS_SYSMENU, WS_THICKFRAME,
 };
 use winit::event_loop::ActiveEventLoop;
 use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
@@ -104,13 +105,31 @@ impl Surface {
             if want != ex {
                 SetWindowLongPtrW(self.hwnd, GWL_EXSTYLE, want as isize);
             }
+            // No frame styles: with a caption, Windows' theme engine clips layered windows to a
+            // region that isn't updated when the clock is resized, cutting the face off.
+            let style = GetWindowLongPtrW(self.hwnd, GWL_STYLE) as u32;
+            let want = (style | WS_POPUP) & !(WS_CAPTION | WS_THICKFRAME | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX);
+            if want != style {
+                SetWindowLongPtrW(self.hwnd, GWL_STYLE, want as isize);
+                SetWindowPos(
+                    self.hwnd,
+                    std::ptr::null_mut(),
+                    0,
+                    0,
+                    0,
+                    0,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
+                );
+            }
+            SetWindowRgn(self.hwnd, std::ptr::null_mut(), 0);
         }
     }
 
     fn draw(&mut self) {
         let Some(px) = &self.last else { return };
         let (w, h) = (px.width(), px.height());
-        if self.dib.as_ref().is_none_or(|d| d.w != w || d.h != h) {
+        let resized = self.dib.as_ref().is_none_or(|d| d.w != w || d.h != h);
+        if resized {
             self.dib = Dib::new(w, h);
         }
         let Some(dib) = &self.dib else { return };
@@ -126,6 +145,9 @@ impl Surface {
             let blend =
                 BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8 };
             UpdateLayeredWindow(self.hwnd, std::ptr::null_mut(), std::ptr::null(), &size, dib.dc, &src, 0, &blend, ULW_ALPHA);
+            if resized {
+                SetWindowRgn(self.hwnd, std::ptr::null_mut(), 0);
+            }
         }
     }
 }
@@ -261,4 +283,87 @@ pub fn attach_console() {
             AttachConsole(ATTACH_PARENT_PROCESS);
         }
     }
+}
+
+/// Make right-click and tray menus follow the Windows light/dark app theme. Cheap enough to call
+/// every second, so switching the system theme applies right away.
+pub fn sync_theme() {
+    use std::sync::atomic::{AtomicU8, Ordering};
+    use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
+    use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW};
+    static LAST: AtomicU8 = AtomicU8::new(0); // 0 = unknown, 2 = dark, 3 = light
+
+    let mut light: u32 = 1;
+    let mut size = std::mem::size_of::<u32>() as u32;
+    let ok = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            windows_sys::w!(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"),
+            windows_sys::w!("AppsUseLightTheme"),
+            RRF_RT_REG_DWORD,
+            std::ptr::null_mut(),
+            &mut light as *mut u32 as *mut c_void,
+            &mut size,
+        )
+    } == 0;
+    // uxtheme's SetPreferredAppMode: 2 = force dark, 3 = force light.
+    let mode: u8 = if ok && light == 0 { 2 } else { 3 };
+    if LAST.swap(mode, Ordering::Relaxed) == mode {
+        return;
+    }
+    unsafe {
+        let ux = LoadLibraryW(windows_sys::w!("uxtheme.dll"));
+        if ux.is_null() {
+            return;
+        }
+        // Undocumented but stable since Windows 10 1903: ordinal 135 = SetPreferredAppMode, 136 = FlushMenuThemes.
+        if let Some(set_mode) = GetProcAddress(ux, 135 as *const u8) {
+            let set_mode: unsafe extern "system" fn(i32) -> i32 = std::mem::transmute(set_mode);
+            set_mode(mode as i32);
+        }
+        if let Some(flush) = GetProcAddress(ux, 136 as *const u8) {
+            let flush: unsafe extern "system" fn() = std::mem::transmute(flush);
+            flush();
+        }
+    }
+}
+
+/// Put a "Wristless" shortcut in the Start menu (so it can be found with Windows Search),
+/// pointing at this copy of the program. Only rewritten when it would change.
+pub fn register_app() {
+    let (Ok(exe), Some(data)) = (std::env::current_exe(), dirs::data_dir()) else { return };
+    let programs = data.join(r"Microsoft\Windows\Start Menu\Programs");
+    let lnk = programs.join("Wristless.lnk");
+    let tmp = std::env::temp_dir().join(format!("wristless-{}.lnk", std::process::id()));
+    let Ok(mut link) = mslnk::ShellLink::new(&exe) else { return };
+    link.set_name(Some("A tiny desktop clock".into()));
+    link.set_working_dir(exe.parent().map(|p| p.to_string_lossy().to_string()));
+    link.set_icon_location(Some(exe.to_string_lossy().to_string()));
+    if link.create_lnk(&tmp).is_ok() {
+        if std::fs::read(&tmp).ok() != std::fs::read(&lnk).ok() {
+            let _ = std::fs::create_dir_all(&programs);
+            let _ = std::fs::copy(&tmp, &lnk);
+        }
+        let _ = std::fs::remove_file(&tmp);
+    }
+}
+
+/// Usable area of each monitor (without the taskbar), as [x, y, width, height].
+pub fn work_areas() -> Vec<[i32; 4]> {
+    use windows_sys::Win32::Foundation::{LPARAM, RECT};
+    use windows_sys::Win32::Graphics::Gdi::{EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITORINFO};
+    unsafe extern "system" fn each(m: HMONITOR, _: HDC, _: *mut RECT, out: LPARAM) -> windows_sys::core::BOOL {
+        unsafe {
+            let mut info: MONITORINFO = std::mem::zeroed();
+            info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+            if GetMonitorInfoW(m, &mut info) != 0 {
+                let r = info.rcWork;
+                (*(out as *mut Vec<[i32; 4]>)).push([r.left, r.top, r.right - r.left, r.bottom - r.top]);
+            }
+        }
+        1
+    }
+    let mut out: Vec<[i32; 4]> = Vec::new();
+    unsafe { EnumDisplayMonitors(std::ptr::null_mut(), std::ptr::null(), Some(each), &mut out as *mut _ as LPARAM) };
+    out
 }

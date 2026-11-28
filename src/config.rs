@@ -154,6 +154,8 @@ impl Config {
 #[serde(default)]
 pub struct State {
     pub positions: BTreeMap<String, [i32; 2]>,
+    /// The most recently removed clock, reused when a clock is added again.
+    pub last_removed: Option<ClockCfg>,
 }
 
 impl State {

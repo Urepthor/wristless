@@ -141,6 +141,49 @@ pub fn fullscreen_app_running() -> bool {
     false
 }
 
+/// Usable monitor areas; empty means "use the full monitor rectangles from winit".
+pub fn work_areas() -> Vec<[i32; 4]> {
+    Vec::new()
+}
+
+/// Menus follow the system theme automatically on macOS and Linux.
+pub fn sync_theme() {}
+
+/// macOS: apps in /Applications are found by Spotlight. Linux: packages install a menu entry;
+/// for the AppImage or tarball, add one to ~/.local/share/applications so it shows up in search.
+pub fn register_app() {
+    #[cfg(not(target_os = "macos"))]
+    {
+        let Ok(exe) = std::env::current_exe() else { return };
+        if exe.starts_with("/usr") {
+            return;
+        }
+        let target = std::env::var("APPIMAGE").unwrap_or_else(|_| exe.to_string_lossy().to_string());
+        let Some(data) = dirs::data_dir() else { return };
+        let icon = data.join("icons/hicolor/256x256/apps/wristless.png");
+        if !icon.exists() {
+            let _ = std::fs::create_dir_all(icon.parent().unwrap());
+            let _ = crate::render::render_static(crate::render::ICON_SVG, 256).save_png(&icon);
+        }
+        let entry = format!(
+            "[Desktop Entry]
+Type=Application
+Name=Wristless
+Comment=A tiny desktop clock
+Exec=\"{target}\"
+Icon=wristless
+Terminal=false
+Categories=Utility;Clock;
+"
+        );
+        let path = data.join("applications/wristless.desktop");
+        if std::fs::read_to_string(&path).ok().as_deref() != Some(entry.as_str()) {
+            let _ = std::fs::create_dir_all(path.parent().unwrap());
+            let _ = std::fs::write(&path, entry);
+        }
+    }
+}
+
 #[cfg(target_os = "macos")]
 pub fn show_context_menu(window: &Window, menu: &Menu) {
     use tray_icon::menu::ContextMenu;
