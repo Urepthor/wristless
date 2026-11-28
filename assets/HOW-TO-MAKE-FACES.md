@@ -351,4 +351,6 @@ Drawing programs often add a lot of extra markup. That's fine, but if the file i
 
 Zip the face folder and send it. The recipient unzips it into their own faces folder and it shows up straight away. Faces can't contain scripts, so they're safe to share.
 
+If your face uses conditions, `{= …}` or `[computed]`, add `requires = "0.2"` to its `face.toml`. Anyone on an older Wristless then sees a friendly "please update" message instead of a broken face.
+
 Made something lovely? Share it with everyone by opening a pull request that adds your folder to `assets/faces/` at https://github.com/Urepthor/wristless.

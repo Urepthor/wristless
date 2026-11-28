@@ -19,6 +19,7 @@ Making a face by hand rather than with AI? HOW-TO-MAKE-FACES.md, in the same fol
 ```toml
 name = "Sunset"                         # shown in menus
 author = "Your name"
+requires = "0.2"                        # optional: oldest Wristless this face works with
 description = "Retro 80s sunset clock"
 
 [vars]                                  # options the user can change in Settings
@@ -28,7 +29,7 @@ accent = { type = "color", default = "#ffb347", label = "Sun" }
 glow   = { type = "number", default = 6, min = 0, max = 20, label = "Glow" }
 ```
 
-Var types are `color` (use `#rrggbb`), `number` (with `min`/`max`) and `text`. Use each var in the SVG as `{bg}`, `{glow}`, etc.
+Var types are `color` (use `#rrggbb`), `number` (with `min`/`max`) and `text`. Set `requires = "0.2"` if the face uses `{if}`, `{= …}` or `[computed]` (added in Wristless 0.2), so older versions show a clear "please update" message. Use each var in the SVG as `{bg}`, `{glow}`, etc.
 
 ## face.svg
 

@@ -9,7 +9,8 @@ Pin it to your desktop or float it on top of everything, pick a watch face, or h
   <a href="https://github.com/Urepthor/wristless/releases/latest"><b>⬇ Download</b></a> ·
   <a href="#install">Install</a> ·
   <a href="#make-your-own-watch-face">Make your own face</a> ·
-  <a href="#faq">FAQ</a>
+  <a href="#faq">FAQ</a> ·
+  <a href="CHANGELOG.md">What's new</a>
 </p>
 
 <p align="center">
@@ -177,6 +178,18 @@ cargo run --release
 No other system libraries are needed on Windows, macOS or Linux.
 
 How the code is organised: almost everything is shared between platforms (`src/clock.rs`, `template.rs`, `face.rs`, `render.rs`, `host.rs`, `menu.rs`, `settings_ui.rs`). The only platform-specific part is how the finished pixels reach the screen: `src/platform/windows.rs` uses a native per-pixel transparent window, and `src/platform/gl.rs` uses a tiny OpenGL texture on macOS and Linux.
+
+## Versions and releases
+
+Wristless uses [semantic versioning](https://semver.org): while it's at 0.x, a minor release (0.**2**.0) adds features and a patch release (0.2.**1**) only fixes bugs. Every change is listed in **[CHANGELOG.md](CHANGELOG.md)**, and each release has its own page with downloads on the [Releases](https://github.com/Urepthor/wristless/releases) page. Watch faces can declare the oldest Wristless they need with `requires = "0.2"` in `face.toml`.
+
+To publish a release (maintainers):
+
+1. Move the notes under `## [Unreleased]` in `CHANGELOG.md` into a new `## [X.Y.Z] - YYYY-MM-DD` section, and update the links at the bottom.
+2. Set `version = "X.Y.Z"` in `Cargo.toml`, run `cargo build` (this updates `Cargo.lock`), and commit.
+3. Tag and push: `git tag -a vX.Y.Z -m "Wristless X.Y.Z" && git push origin vX.Y.Z`.
+
+GitHub Actions then checks that the tag, `Cargo.toml` and `CHANGELOG.md` agree, builds the installers for every platform, and publishes the release with the changelog section as its notes.
 
 ## License
 

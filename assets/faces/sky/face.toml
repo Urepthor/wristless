@@ -1,5 +1,6 @@
 name = "Sky"
 author = "Wristless"
+requires = "0.2"  # uses {if} and [computed]
 description = "A little landscape that follows the day: the sun crosses a blue sky, sunsets glow orange, and at night the real moon phase rises among the stars."
 
 [vars]

@@ -10,7 +10,21 @@ permissions:
   contents: write
 
 jobs:
+  # A tag must match the version in Cargo.toml and have a CHANGELOG.md entry, so they never drift apart.
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag, Cargo.toml and CHANGELOG.md agree
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          CARGO=$(grep -m1 '^version = ' Cargo.toml | cut -d '"' -f2)
+          [ "$TAG" = "$CARGO" ] || { echo "::error::tag v$TAG does not match Cargo.toml version $CARGO"; exit 1; }
+          grep -qF "## [$TAG]" CHANGELOG.md || { echo "::error::CHANGELOG.md has no section for $TAG"; exit 1; }
+
   windows:
+    needs: check
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,6 +45,7 @@ jobs:
           path: dist/*
 
   macos:
+    needs: check
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -62,6 +77,7 @@ jobs:
           path: dist/Wristless-macOS.dmg
 
   linux:
+    needs: check
     runs-on: ubuntu-22.04 # older glibc = runs on more distributions
     steps:
       - uses: actions/checkout@v4
@@ -105,11 +121,24 @@ jobs:
     needs: [windows, macos, linux]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - name: Release notes from CHANGELOG.md
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          # The CHANGELOG.md section for this version, without its heading.
+          awk -v head="## [$TAG]" 'index($0, head) == 1 {f = 1; next} f && index($0, "## [") == 1 {exit} f' CHANGELOG.md > notes.md
+          {
+            echo
+            echo "---"
+            echo "**Downloads:** Windows: \`Wristless-Setup.exe\` (or \`Wristless-Portable.exe\`) · macOS: \`Wristless-macOS.dmg\` · Linux: \`Wristless-x86_64.AppImage\` or \`wristless_amd64.deb\`. Install help: [README](https://github.com/Urepthor/wristless#install)."
+          } >> notes.md
+          cat notes.md
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
+          name: Wristless ${{ github.ref_name }}
+          body_path: notes.md
           files: artifacts/*
-          generate_release_notes: true

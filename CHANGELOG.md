@@ -1,0 +1,74 @@
+# Changelog
+
+All notable changes to Wristless are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html): while Wristless is at 0.x, a minor
+release (0.**2**.0) adds features and may change behaviour, and a patch release (0.2.**1**) only fixes bugs.
+
+Watch faces can declare the oldest version they work with in `face.toml` (`requires = "0.2"`).
+
+## [Unreleased]
+
+## [0.2.0] - 2026-11-28
+
+### Added
+- **Logic in watch faces**: `{if …}` / `{elif …}` / `{else}` / `{end}` blocks, inline `{= expression}`
+  values, and your own named values in a `[computed]` section of `face.toml`. Expressions support
+  arithmetic, comparisons, `and`/`or`/`not`, `condition ? a : b`, and functions such as `mix()`
+  (blends colours), `pick()`, `pad()`, `until()` / `since()` for countdowns and `duration()`.
+  It's all evaluated safely: no loops, and no access to anything outside the clock's own values.
+- **Nine new built-in faces**: Segment (7-segment LEDs), Binary, Solar (the planets and the Moon
+  in their real current positions), Progress (day/week/month/year), Vibes, Weekend, Melty,
+  Sky (day, sunset and night with the real moon phase) and Countdown (to any date you set).
+- New placeholders: planet and Moon positions, `{moon_phase}`, `{year_pct}` and other progress
+  values, `{weekend_in}`, `{vibe}`, `{hour24}` / `{minute}` / `{second}` / `{wday}` / `{unix}`,
+  and once-a-minute hand angles `{hour_deg_m}` / `{min_deg_m}`. New modifiers `|seg_a`…`|seg_g`
+  (7-segment digits) and `|bit0`…`|bit3` (binary).
+- `requires = "0.2"` in `face.toml`: faces that need a newer Wristless say so clearly.
+- **Bring back to center** for clocks that end up out of reach: in the tray menu, the right-click
+  menu, Settings → Behaviour, or `wristless --bring-back`.
+- **Make an editable copy** in Settings → Watch face, plus a friendly guide to making faces by hand
+  (`HOW-TO-MAKE-FACES.md`, also placed in the faces folder).
+- Wristless adds itself to the Start menu, so Windows Search finds it. The Linux AppImage and
+  tarball add a menu entry.
+- `wristless --reference` lists every placeholder and function; `--render-face` accepts `--date`.
+- `CHANGELOG.md`, and release notes generated from it.
+
+### Changed
+- Fullscreen games, videos and presentations: detection now also covers **borderless windowed**
+  games and works **per monitor**. Floating clocks on that monitor hide (or become click-through if
+  hiding is turned off), pinned clocks there are left completely alone and pause their redraws,
+  and clocks no longer move when a game changes the screen resolution.
+- Right-click and tray menus follow the Windows light/dark theme, live.
+- Clocks always stay fully on screen, within the area not covered by the taskbar: at startup,
+  after resizing, after being dropped partly off screen, and when monitors change. A clock that
+  was removed and added again comes back with its face and settings.
+- Faces draw about twice as fast; analog faces without a second hand can redraw just once a minute.
+- The installer puts a single "Wristless" entry directly in the Start menu.
+
+### Fixed
+- Windows: a clock was cut off after changing its size.
+- Windows: a clock could take focus when it reappeared or when an option was toggled, which could
+  minimise a fullscreen game.
+
+## [0.1.0] - 2026-11-28
+
+First release.
+
+### Added
+- A tiny desktop clock for Windows (with macOS and Linux previews), written in Rust: about 4 MB
+  of memory and close to 0% CPU.
+- Two modes: pinned to the desktop (stays visible with Win+D) or floating always on top. Drag to
+  move, lock in place, or make clicks pass through.
+- Seven built-in watch faces: Pill, Mono, Classic, Rings, Flip, Words and Terminal.
+- Watch faces as two small text files (`face.svg` with `{placeholders}` and `face.toml`), hot
+  reloading, and a guide for AI-made faces (`FACES.md`) with a one-click "Copy AI prompt".
+- Settings window (separate process): time and date formats, time zones, labels, colours, size,
+  multiple clocks, start with the system, hide during fullscreen apps.
+- Tray / menu-bar icon and right-click menus.
+- `wristless --check-face` and `--render-face`.
+- Installers: Windows setup and portable exe, macOS universal `.dmg`, Linux AppImage and `.deb`.
+
+[Unreleased]: https://github.com/Urepthor/wristless/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Urepthor/wristless/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/Urepthor/wristless/releases/tag/v0.1.0

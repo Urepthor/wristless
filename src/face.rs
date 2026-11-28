@@ -70,6 +70,8 @@ pub struct Face {
 #[derive(Deserialize)]
 struct Meta {
     name: Option<String>,
+    /// Minimum Wristless version the face needs, e.g. "0.2" (faces using {if}, {=} or [computed]).
+    requires: Option<String>,
     #[serde(default)]
     author: String,
     #[serde(default)]
@@ -93,6 +95,14 @@ struct VarSpec {
 impl Face {
     pub fn parse(id: &str, toml_src: &str, svg_src: &str, dir: Option<PathBuf>) -> Result<Face, String> {
         let meta: Meta = toml::from_str(toml_src).map_err(|e| format!("face.toml: {e}"))?;
+        if let Some(req) = &meta.requires
+            && version_tuple(env!("CARGO_PKG_VERSION")) < version_tuple(req)
+        {
+            return Err(format!(
+                "this face needs Wristless {req} or newer (you have {}). Update from github.com/Urepthor/wristless",
+                env!("CARGO_PKG_VERSION")
+            ));
+        }
         let mut vars = Vec::new();
         for (key, spec) in meta.vars {
             let spec: VarSpec = spec.try_into().map_err(|e| format!("face.toml [vars] {key}: {e}"))?;
@@ -212,6 +222,12 @@ impl Library {
     }
 }
 
+/// "0.2" -> (0, 2, 0). Missing or non-numeric parts count as 0.
+fn version_tuple(v: &str) -> (u32, u32, u32) {
+    let mut parts = v.trim().trim_start_matches('v').split('.').map(|p| p.trim().parse::<u32>().unwrap_or(0));
+    (parts.next().unwrap_or(0), parts.next().unwrap_or(0), parts.next().unwrap_or(0))
+}
+
 /// Make sure the faces folder exists and holds up-to-date guides (for AI and for humans).
 pub fn ensure_faces_dir(user_dir: &Path) {
     let _ = std::fs::create_dir_all(user_dir);
@@ -279,6 +295,14 @@ pub fn make_editable_copy(face: &Face, user_dir: &Path) -> std::io::Result<Strin
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn requires_a_newer_version() {
+        assert!(Face::parse("x", "requires = \"0.1\"", "<svg/>", None).is_ok());
+        let err = Face::parse("x", "requires = \"99.0\"", "<svg/>", None).unwrap_err();
+        assert!(err.contains("needs Wristless 99.0 or newer"), "{err}");
+        assert!(version_tuple("0.10.1") > version_tuple("0.9"));
+    }
 
     #[test]
     fn editable_copy() {

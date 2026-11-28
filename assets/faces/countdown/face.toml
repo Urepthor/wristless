@@ -1,5 +1,6 @@
 name = "Countdown"
 author = "Wristless"
+requires = "0.2"  # uses {if} and [computed]
 description = "Counts down to anything: a birthday, a holiday, a launch, home time. Set the event and date in Settings > Appearance."
 
 [vars]
