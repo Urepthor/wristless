@@ -8,7 +8,7 @@ Pin it to your desktop or float it on top of everything, pick a watch face, or h
 <p align="center">
   <a href="https://github.com/Urepthor/wristless/releases/latest"><b>⬇ Download</b></a> ·
   <a href="#install">Install</a> ·
-  <a href="#make-your-own-watch-face-with-ai">Make a face with AI</a> ·
+  <a href="#make-your-own-watch-face">Make your own face</a> ·
   <a href="#faq">FAQ</a>
 </p>
 
@@ -78,7 +78,9 @@ To uninstall: **Settings → Apps → Installed apps → Wristless → Uninstall
 
 Every face can be recoloured in **Settings → Appearance**.
 
-## Make your own watch face (with AI)
+## Make your own watch face
+
+### With AI
 
 A watch face is a folder containing two small text files: `face.svg` (the design, as an ordinary SVG image with placeholders like `{time}`) and `face.toml` (its name and colour options). AI chatbots are very good at this, and a cheap, fast model is plenty.
 
@@ -88,6 +90,16 @@ A watch face is a folder containing two small text files: `face.svg` (the design
 4. Your face appears in Wristless right away. If something is wrong, the clock shows a red message explaining what; paste it back to the AI and ask it to fix the face.
 
 The full format is described in **[FACES.md](assets/FACES.md)**. The same file is in your faces folder, ready to hand to an AI.
+
+### By hand
+
+No AI or programming needed: if you can edit a text file, you can make a face.
+
+1. Open **Settings → Watch face**, pick a face you like, and click **Make an editable copy**.
+2. Open `face.svg` in the new folder with any text editor (Notepad is fine), change a colour, size or text, and save.
+3. The clock updates within a second.
+
+The friendly step-by-step guide **[HOW-TO-MAKE-FACES.md](assets/HOW-TO-MAKE-FACES.md)** walks you through building a face from scratch: placeholders, analog hands, progress rings, colour options, fonts, designing in Inkscape or Figma, and fixing common mistakes. It's also in your faces folder, and in Settings under **How to make faces by hand**.
 
 **For AI coding agents and power users:**
 
@@ -134,7 +146,7 @@ Add another `[[clock]]` block for each extra clock. Set the environment variable
 
 ## FAQ
 
-**How light is it, really?** On Windows 11, two clocks that both redraw every second used 0.16% of one CPU core and 3.5 MB of memory, as shown by Task Manager. A clock without seconds redraws once a minute. The Settings window is a separate program that exits completely when you close it.
+**How light is it, really?** On Windows 11, two clocks that both redraw every second used 0.16% of one CPU core and 3.5 MB of memory, as shown by Task Manager. A digital clock without seconds redraws only once a minute. The Settings window is a separate program that exits completely when you close it.
 
 **Why is the download so small?** Wristless is written in Rust and draws faces with [resvg](https://github.com/linebender/resvg). There's no embedded web browser, unlike apps built with Electron or Tauri.
 
@@ -142,7 +154,7 @@ Add another `[[clock]]` block for each extra clock. Set the environment variable
 
 **Can a downloaded watch face harm my computer?** Faces are rendered as images. Scripts, web content and remote files are ignored, so a face can't run code.
 
-**Where are my settings?** In the folder above the faces folder (see [the locations above](#make-your-own-watch-face-with-ai)). To reset everything, quit Wristless and delete that folder.
+**Where are my settings?** In the folder above the faces folder (see [the locations above](#make-your-own-watch-face)). To reset everything, quit Wristless and delete that folder.
 
 ## Build from source
 

@@ -59,6 +59,7 @@ struct SettingsApp {
     last_poll: Instant,
     custom_date: bool,
     copied_at: Option<Instant>,
+    copy_error: Option<String>,
 }
 
 pub fn run(paths: Paths, clock_id: Option<String>, tab: Option<String>) -> ExitCode {
@@ -106,6 +107,7 @@ impl SettingsApp {
                 _ => Tab::Clock,
             },
             copied_at: None,
+            copy_error: None,
             custom_date,
             load_error,
             selected,
@@ -338,10 +340,37 @@ impl SettingsApp {
                 ui.colored_label(Color32::from_rgb(0x5f, 0xd3, 0x9a), "Copied! Paste it into ChatGPT, Claude or Gemini.");
             }
         });
+        ui.horizontal_wrapped(|ui| {
+            if ui
+                .button("Make an editable copy")
+                .on_hover_text("Copies the selected face into your faces folder so you can change it by hand")
+                .clicked()
+                && let Some(c) = self.cfg.clock(&self.selected)
+            {
+                let face = self.lib.get(&c.face).clone();
+                match crate::face::make_editable_copy(&face, &self.paths.faces) {
+                    Ok(id) => {
+                        util::open_path(&self.paths.faces.join(&id).to_string_lossy());
+                        if let Some(c) = self.cfg.clock_mut(&self.selected) {
+                            c.face = id;
+                        }
+                        self.last_poll = Instant::now() - Duration::from_secs(1); // pick up the new folder now
+                    }
+                    Err(e) => self.copy_error = Some(format!("Could not copy the face: {e}")),
+                }
+            }
+            if ui.button("How to make faces by hand").clicked() {
+                util::open_path(&self.paths.faces.join("HOW-TO-MAKE-FACES.md").to_string_lossy());
+            }
+        });
+        if let Some(err) = &self.copy_error {
+            ui.colored_label(Color32::LIGHT_RED, err);
+        }
         ui.label(
             RichText::new(
-                "Make your own: copy the AI prompt, describe the look you want, then save the two files the AI gives you \
-                 (face.toml and face.svg) in a new folder inside the faces folder. It appears here right away.",
+                "With AI: copy the AI prompt, describe the look you want, then save the two files the AI gives you \
+                 (face.toml and face.svg) in a new folder inside the faces folder. By hand: make an editable copy of a \
+                 face and change its face.svg in any text editor. Changes appear right away.",
             )
             .weak(),
         );

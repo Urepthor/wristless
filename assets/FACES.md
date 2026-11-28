@@ -10,7 +10,9 @@ faces/
     MyFont.ttf      <- optional: fonts placed here can be used by name
 ```
 
-Wristless redraws the face whenever a placeholder value changes, so a face that shows seconds redraws once per second and a face without seconds redraws once per minute.
+Wristless redraws the face only when a placeholder value changes. Faces that use seconds or analog hands (which move a little every second) redraw once per second; a digital face without seconds redraws once per minute.
+
+Making a face by hand rather than with AI? HOW-TO-MAKE-FACES.md, in the same folder, is a friendly step-by-step guide.
 
 ## face.toml
 

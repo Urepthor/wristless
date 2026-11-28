@@ -19,6 +19,7 @@ macro_rules! builtin {
 pub const BUILTIN: &[(&str, &str, &str)] = builtin!("pill", "mono", "classic", "rings", "flip", "words", "terminal");
 
 pub const FACES_MD: &str = include_str!("../assets/FACES.md");
+pub const HOWTO_MD: &str = include_str!("../assets/HOW-TO-MAKE-FACES.md");
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum VarKind {
@@ -183,18 +184,88 @@ impl Library {
     }
 }
 
-/// Make sure the faces folder exists and holds an up-to-date FACES.md guide.
+/// Make sure the faces folder exists and holds up-to-date guides (for AI and for humans).
 pub fn ensure_faces_dir(user_dir: &Path) {
     let _ = std::fs::create_dir_all(user_dir);
-    let guide = user_dir.join("FACES.md");
-    if std::fs::read_to_string(&guide).ok().as_deref() != Some(FACES_MD) {
-        let _ = std::fs::write(guide, FACES_MD);
+    for (file, text) in [("FACES.md", FACES_MD), ("HOW-TO-MAKE-FACES.md", HOWTO_MD)] {
+        let path = user_dir.join(file);
+        if std::fs::read_to_string(&path).ok().as_deref() != Some(text) {
+            let _ = std::fs::write(path, text);
+        }
     }
+}
+
+/// Copy a face into the user's faces folder so it can be edited by hand. Returns the new face id.
+pub fn make_editable_copy(face: &Face, user_dir: &Path) -> std::io::Result<String> {
+    let base = format!("{}-copy", face.id);
+    let id = (1..)
+        .map(|n| if n == 1 { base.clone() } else { format!("{base}-{n}") })
+        .find(|id| !user_dir.join(id).exists())
+        .expect("a free folder name");
+    let dest = user_dir.join(&id);
+    std::fs::create_dir_all(&dest)?;
+    match &face.dir {
+        Some(dir) => {
+            for entry in std::fs::read_dir(dir)?.flatten() {
+                if entry.path().is_file() {
+                    std::fs::copy(entry.path(), dest.join(entry.file_name()))?;
+                }
+            }
+        }
+        None => {
+            let (_, toml_src, svg_src) = BUILTIN.iter().find(|(i, ..)| *i == face.id).ok_or(std::io::ErrorKind::NotFound)?;
+            std::fs::write(dest.join("face.toml"), toml_src)?;
+            std::fs::write(dest.join("face.svg"), svg_src)?;
+        }
+    }
+    // Give the copy its own name so it's easy to tell apart in menus.
+    let toml_path = dest.join("face.toml");
+    let text = std::fs::read_to_string(&toml_path).unwrap_or_default();
+    let new_name = format!("name = \"{} (my copy)\"", face.name.replace('"', "'"));
+    let mut renamed = false;
+    let mut lines: Vec<String> = text
+        .lines()
+        .map(|l| {
+            if !renamed && l.trim_start().starts_with("name") && l.contains('=') {
+                renamed = true;
+                new_name.clone()
+            } else {
+                l.to_string()
+            }
+        })
+        .collect();
+    if !renamed {
+        lines.insert(0, new_name);
+    }
+    std::fs::write(
+        &toml_path,
+        lines.join(
+            "
+",
+        ) + "
+",
+    )?;
+    Ok(id)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn editable_copy() {
+        let dir = std::env::temp_dir().join(format!("wristless-copy-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let lib = Library::load(&dir);
+        let first = make_editable_copy(lib.get("classic"), &dir).unwrap();
+        let second = make_editable_copy(lib.get("classic"), &dir).unwrap();
+        assert_eq!((first.as_str(), second.as_str()), ("classic-copy", "classic-copy-2"));
+        let lib = Library::load(&dir);
+        assert!(lib.errors.is_empty(), "{:?}", lib.errors);
+        assert_eq!(lib.get("classic-copy").name, "Classic (my copy)");
+        assert_eq!(lib.get("classic-copy").vars.len(), 3);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn builtins_parse() {
