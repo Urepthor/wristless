@@ -22,7 +22,7 @@ Pin it to your desktop or float it on top of everything, pick a watch face, or h
 
 - **Two modes:** *pinned to the desktop* (it stays behind your windows, like part of the wallpaper, and stays visible when you press Win+D) or *always on top* (a small clock you can drag anywhere).
 - **Extremely light:** about **4 MB of memory** and close to **0% CPU**. Wristless only wakes up when the display needs to change. No browser engine, no runtime, nothing to install alongside it.
-- **Easy to install:** a 3 MB installer on Windows, a normal app on macOS, an AppImage on Linux.
+- **Easy to install:** a 4.5 MB installer on Windows, a normal app on macOS, an AppImage on Linux.
 - **Watch faces are just two small text files**, so you, or any AI chatbot, can make new ones in minutes.
 - Several clocks at once (for example one per time zone), click-through mode, and it hides automatically during fullscreen games and videos.
 - Free, open source, and private: no account, no telemetry, no internet connection needed.
@@ -136,7 +136,7 @@ Add another `[[clock]]` block for each extra clock. Set the environment variable
 
 **How light is it, really?** On Windows 11, two clocks that both redraw every second used 0.16% of one CPU core and 3.5 MB of memory, as shown by Task Manager. A clock without seconds redraws once a minute. The Settings window is a separate program that exits completely when you close it.
 
-**Why is the download only a few MB?** Wristless is written in Rust and draws faces with [resvg](https://github.com/linebender/resvg). There's no embedded web browser, unlike apps built with Electron or Tauri.
+**Why is the download so small?** Wristless is written in Rust and draws faces with [resvg](https://github.com/linebender/resvg). There's no embedded web browser, unlike apps built with Electron or Tauri.
 
 **Does it connect to the internet?** No. Wristless makes no network connections at all.
 
