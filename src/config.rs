@@ -182,6 +182,8 @@ pub struct Paths {
     pub settings: PathBuf,
     pub state: PathBuf,
     pub faces: PathBuf,
+    /// Dropped by Settings or `--bring-back`; the running clock moves every clock to the center and deletes it.
+    pub bring_back: PathBuf,
 }
 
 impl Paths {
@@ -191,7 +193,13 @@ impl Paths {
         let dir = std::env::var_os("WRISTLESS_CONFIG_DIR")
             .map(PathBuf::from)
             .unwrap_or_else(|| dirs::config_dir().unwrap_or_else(|| PathBuf::from(".")).join(name));
-        Paths { settings: dir.join("settings.toml"), state: dir.join("state.toml"), faces: dir.join("faces"), dir }
+        Paths {
+            settings: dir.join("settings.toml"),
+            state: dir.join("state.toml"),
+            faces: dir.join("faces"),
+            bring_back: dir.join("bring-back.request"),
+            dir,
+        }
     }
 }
 

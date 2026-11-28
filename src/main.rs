@@ -29,6 +29,7 @@ Usage:
   wristless --check-face <FACE>      Check a watch face for problems
   wristless --render-face <FACE> <OUT.png> [--time HH:MM:SS] [--scale N]
                                      Render a face to a PNG image (great for AI previews)
+  wristless --bring-back             Move all clocks to the center of the main display
   wristless --faces-dir              Print the folder where your watch faces live
   wristless --version
 
@@ -52,6 +53,15 @@ fn main() -> ExitCode {
         }
         Some("--check-face") => check_face(args.get(1)),
         Some("--render-face") => render_face(&args[1..]),
+        Some("--bring-back") => {
+            let paths = Paths::get();
+            let _ = std::fs::create_dir_all(&paths.dir);
+            match std::fs::write(&paths.bring_back, "") {
+                Ok(()) => println!("Asked Wristless to move all clocks to the center of the main display."),
+                Err(e) => eprintln!("could not reach Wristless: {e}"),
+            }
+            ExitCode::SUCCESS
+        }
         Some("--faces-dir") => {
             println!("{}", Paths::get().faces.display());
             ExitCode::SUCCESS

@@ -470,6 +470,13 @@ impl SettingsApp {
         }
         ui.add_space(12.0);
         ui.heading("All clocks");
+        if ui
+            .button("Bring all clocks back to the center of the screen")
+            .on_hover_text("Use this if a clock ended up somewhere you can't reach")
+            .clicked()
+        {
+            let _ = std::fs::write(&self.paths.bring_back, "");
+        }
         ui.checkbox(&mut self.cfg.start_with_system, "Start Wristless when I log in");
         ui.checkbox(&mut self.cfg.hide_when_fullscreen, "Hide floating clocks during fullscreen games, videos and presentations");
     }

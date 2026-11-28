@@ -65,6 +65,7 @@ To uninstall: **Settings → Apps → Installed apps → Wristless → Uninstall
 - **Options:** right-click a clock (Windows and macOS), or use the tray / menu-bar icon. From there you can switch between *Always on top* and *Pin to desktop*, change the watch face or size, lock it, add more clocks, open Settings, or quit.
 - **Settings window:** double-click the tray icon, choose **Settings…**, or start Wristless a second time. Changes apply instantly.
 - **Click-through** makes clicks pass straight through the clock to whatever is underneath. To undo it, use **Unlock all clocks** in the tray menu.
+- **Lost a clock?** Choose **Bring all clocks back to center** in the tray menu, click the same button in **Settings → Behaviour**, or run `wristless --bring-back`. Every clock moves to the middle of your main display.
 
 <p align="center"><img src="docs/settings.png" width="560" alt="The Settings window"></p>
 
@@ -105,6 +106,7 @@ The friendly step-by-step guide **[HOW-TO-MAKE-FACES.md](assets/HOW-TO-MAKE-FACE
 
 ```sh
 wristless --faces-dir                                    # where faces live
+wristless --bring-back                                   # move all clocks to the middle of the main display
 wristless --check-face my-face                           # lists any problems
 wristless --render-face my-face preview.png --time 10:09:30   # renders a PNG preview
 ```

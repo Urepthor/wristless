@@ -232,6 +232,12 @@ impl App {
                 self.reconcile(el);
             }
         }
+        // "Bring back" requested from Settings or the command line?
+        if self.paths.bring_back.exists() {
+            let _ = std::fs::remove_file(&self.paths.bring_back);
+            let ids: Vec<String> = self.widgets.iter().map(|w| w.id.clone()).collect();
+            self.bring_to_center(el, &ids);
+        }
         // A face was added or edited?
         let fp = Library::fingerprint(&self.paths.faces);
         if fp != self.faces_fp {
@@ -270,6 +276,25 @@ impl App {
         }
     }
 
+    /// Move clocks to the middle of the main display (a rescue for clocks that ended up out of reach).
+    /// Several clocks are fanned out slightly so they don't hide each other.
+    fn bring_to_center(&mut self, el: &ActiveEventLoop, ids: &[String]) {
+        let Some(m) = el.primary_monitor().or_else(|| el.available_monitors().next()) else { return };
+        let (p, s, f) = (m.position(), m.size(), m.scale_factor());
+        let step = (36.0 * f) as i32;
+        let n = ids.len() as i32;
+        for (k, id) in ids.iter().enumerate() {
+            let Some(w) = self.widgets.iter().find(|w| &w.id == id) else { continue };
+            let (ww, wh) = (w.size.0 as i32, w.size.1 as i32);
+            let offset = (k as i32 - (n - 1) / 2) * step;
+            let x = p.x + (s.width as i32 - ww) / 2 + offset;
+            let y = p.y + (s.height as i32 - wh) / 2 + offset;
+            w.window.set_outer_position(PhysicalPosition::new(x, y));
+            self.state.positions.insert(id.clone(), [x, y]);
+        }
+        self.state_dirty = Some(Instant::now());
+    }
+
     fn save_cfg(&mut self, el: &ActiveEventLoop) {
         let _ = self.cfg.save(&self.paths.settings);
         self.cfg_mtime = mtime(&self.paths.settings);
@@ -289,6 +314,10 @@ impl App {
                 self.cfg.add_clock(template.as_ref());
                 self.save_cfg(el);
             }
+            ["app", "center"] => {
+                let ids: Vec<String> = self.widgets.iter().map(|w| w.id.clone()).collect();
+                self.bring_to_center(el, &ids);
+            }
             ["app", "unlock"] => {
                 self.cfg.clocks.iter_mut().for_each(|c| {
                     c.click_through = false;
@@ -305,6 +334,9 @@ impl App {
                 let cid = cid.to_string();
                 if *action == "settings" {
                     return util::open_settings(Some(&cid));
+                }
+                if *action == "center" {
+                    return self.bring_to_center(el, &[cid]);
                 }
                 if *action == "dup" {
                     let template = self.cfg.clock(&cid).cloned();

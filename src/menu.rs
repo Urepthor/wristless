@@ -42,6 +42,7 @@ pub fn clock_items(c: &ClockCfg, lib: &Library) -> Vec<Item> {
         check(format!("clk:{id}:secs"), "Show seconds", c.seconds),
         check(format!("clk:{id}:h12"), "12-hour clock", c.hour_format == crate::config::HourFormat::H12),
         Item::Sep,
+        act(format!("clk:{id}:center"), "Bring back to center"),
         act(format!("clk:{id}:settings"), "Settings…"),
         act("app:faces", "Open faces folder…"),
         act(format!("clk:{id}:dup"), "Add another clock"),
@@ -56,6 +57,9 @@ pub fn tray_items(cfg: &Config, lib: &Library) -> Vec<Item> {
     for (i, c) in cfg.clocks.iter().enumerate() {
         let name = if c.label.is_empty() { format!("Clock {}", i + 1) } else { c.label.clone() };
         items.push(Item::Sub(format!("{name} · {}", lib.get(&c.face).name), clock_items(c, lib)));
+    }
+    if !cfg.clocks.is_empty() {
+        items.push(act("app:center", "Bring all clocks back to center"));
     }
     if cfg.clocks.iter().any(|c| c.click_through || c.locked) {
         items.push(act("app:unlock", "Unlock all clocks"));
