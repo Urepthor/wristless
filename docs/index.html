@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wristless: a free, tiny desktop clock widget with custom watch faces</title>
+<meta name="description" content="Wristless is a free, open-source desktop clock widget for Windows, macOS and Linux. Pin it to your desktop or keep it always on top, choose from 16 watch faces, or design your own with AI. Uses about 4 MB of memory.">
+<meta name="keywords" content="desktop clock, clock widget, windows clock widget, always on top clock, desktop widget, watch faces, floating clock, 7 segment clock, solar system clock, free clock app">
+<link rel="canonical" href="https://urepthor.github.io/wristless/">
+<meta name="theme-color" content="#16203f">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="img/icon.png">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Wristless">
+<meta property="og:title" content="Wristless: a tiny desktop clock with watch faces you design">
+<meta property="og:description" content="Free and open source. Pin it to your desktop or float it on top, pick one of 16 watch faces, or have an AI design you a new one. Windows, macOS and Linux.">
+<meta property="og:url" content="https://urepthor.github.io/wristless/">
+<meta property="og:image" content="https://urepthor.github.io/wristless/img/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Wristless watch faces: a sky landscape, the solar system, an analog dial, a 7-segment LED clock and a sticky note">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Wristless: a tiny desktop clock with watch faces you design">
+<meta name="twitter:description" content="Free, open-source desktop clock widget for Windows, macOS and Linux. 16 watch faces, or design your own with AI.">
+<meta name="twitter:image" content="https://urepthor.github.io/wristless/img/social.png">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Wristless",
+  "description": "A free, tiny desktop clock widget with custom watch faces. Pin it to the desktop or keep it always on top; design your own faces by hand or with AI.",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Windows 10, Windows 11, macOS 11+, Linux",
+  "url": "https://urepthor.github.io/wristless/",
+  "downloadUrl": "https://github.com/Urepthor/wristless/releases/latest",
+  "image": "https://urepthor.github.io/wristless/img/social.png",
+  "screenshot": "https://urepthor.github.io/wristless/faces/classic.png",
+  "license": "https://opensource.org/licenses/MIT",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "codeRepository": "https://github.com/Urepthor/wristless"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Is Wristless free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Wristless is free and open source under the MIT license, with no ads, no account and no telemetry." } },
+    { "@type": "Question", "name": "How much memory and CPU does it use?", "acceptedAnswer": { "@type": "Answer", "text": "About 4 MB of memory and close to 0% CPU. A clock only redraws when what it shows actually changes." } },
+    { "@type": "Question", "name": "Will it get in the way of games?", "acceptedAnswer": { "@type": "Answer", "text": "No. Wristless never takes focus. During fullscreen games, videos and presentations (exclusive or borderless), clocks on that screen hide or pause." } },
+    { "@type": "Question", "name": "Can I make my own watch face?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. A watch face is two small text files: an SVG image with placeholders like {time}, and a settings file. Ask any AI chatbot using the built-in prompt, or follow the hand-made guide. Faces can use conditions, colour blending and countdowns." } }
+  ]
+}
+</script>
+
+<style>
+:root {
+  --bg: #0d1020; --bg2: #151a31; --card: #1a2040; --line: #2a3158;
+  --text: #eef0f8; --muted: #a3abc6; --accent: #8aa8ff; --accent2: #b48cff; --ok: #5fd39a;
+  --radius: 16px;
+}
+@media (prefers-color-scheme: light) {
+  :root { --bg: #f6f7fb; --bg2: #ffffff; --card: #ffffff; --line: #e3e6f0; --text: #161a2b; --muted: #59607a; --accent: #3e63dd; --accent2: #7b4fd6; }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 17px/1.6 "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+a { color: var(--accent); }
+img { max-width: 100%; height: auto; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+header.top { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(12px); background: color-mix(in srgb, var(--bg) 80%, transparent); border-bottom: 1px solid var(--line); }
+header.top .wrap { display: flex; align-items: center; gap: 18px; height: 60px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; color: var(--text); text-decoration: none; }
+.brand img { width: 30px; height: 30px; }
+nav.links { margin-left: auto; display: flex; gap: 20px; font-size: 15px; }
+nav.links a { color: var(--muted); text-decoration: none; }
+nav.links a:hover { color: var(--text); }
+@media (max-width: 720px) { nav.links a:not(.gh) { display: none; } }
+
+.hero { padding: 72px 0 40px; display: grid; grid-template-columns: 1.05fr 1fr; gap: 40px; align-items: center; }
+@media (max-width: 900px) { .hero { grid-template-columns: 1fr; padding-top: 44px; } }
+.hero h1 { font-size: clamp(36px, 5.2vw, 58px); line-height: 1.08; margin: 0 0 18px; letter-spacing: -0.02em; }
+.hero h1 span { background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero p.lead { font-size: 20px; color: var(--muted); margin: 0 0 28px; max-width: 34em; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.btn { display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 12px; font-weight: 600; text-decoration: none; border: 1px solid var(--line); color: var(--text); background: var(--card); }
+.btn.primary { background: linear-gradient(90deg, var(--accent), var(--accent2)); color: #fff; border: 0; box-shadow: 0 10px 30px -10px var(--accent); }
+.btn:hover { filter: brightness(1.08); }
+.small { font-size: 14px; color: var(--muted); }
+.hero .art { position: relative; min-height: 380px; }
+.hero .art img { position: absolute; filter: drop-shadow(0 18px 30px rgba(0,0,0,.35)); }
+.art .a1 { width: 64%; left: 0; top: 10px; }
+.art .a2 { width: 46%; right: 0; top: 0; }
+.art .a3 { width: 42%; left: 14%; top: 175px; }
+.art .a4 { width: 52%; right: 2%; top: 260px; }
+@media (max-width: 900px) { .hero .art { min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } .hero .art img { position: static; width: 100%; } }
+
+section { padding: 56px 0; }
+section h2 { font-size: clamp(26px, 3.4vw, 36px); margin: 0 0 10px; letter-spacing: -0.01em; }
+section p.sub { color: var(--muted); margin: 0 0 30px; max-width: 46em; }
+
+.grid { display: grid; gap: 18px; }
+.g3 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+.card h3 { margin: 0 0 6px; font-size: 19px; }
+.card p { margin: 0; color: var(--muted); font-size: 15.5px; }
+.icon { font-size: 26px; display: block; margin-bottom: 10px; }
+
+.dl .card { display: flex; flex-direction: column; gap: 12px; }
+.dl .card .btn { justify-content: center; }
+.dl .card.me { outline: 2px solid var(--accent); }
+.dl details { font-size: 14px; color: var(--muted); }
+.dl summary { cursor: pointer; }
+
+.faces { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.face { background: linear-gradient(135deg, #222a4a, #16324a 60%, #2b2048); border-radius: var(--radius); padding: 18px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 12px; min-height: 230px; }
+.face img { max-height: 160px; width: auto; filter: drop-shadow(0 8px 16px rgba(0,0,0,.35)); }
+.face b { color: #fff; font-weight: 600; }
+.face span { color: #c9d0ea; font-size: 13.5px; text-align: center; }
+
+.steps { counter-reset: s; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.steps .card { position: relative; padding-top: 52px; }
+.steps .card::before { counter-increment: s; content: counter(s); position: absolute; top: 18px; left: 22px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 14px; display: grid; place-items: center; }
+pre { background: #0a0d1a; color: #d8def3; border: 1px solid var(--line); border-radius: 12px; padding: 16px; overflow: auto; font: 13.5px/1.55 "Cascadia Mono", Consolas, Menlo, monospace; }
+code { font-family: "Cascadia Mono", Consolas, Menlo, monospace; font-size: .92em; }
+
+.faq details { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin-bottom: 10px; }
+.faq summary { cursor: pointer; font-weight: 600; }
+.faq details p { color: var(--muted); margin: 10px 0 0; }
+
+footer { border-top: 1px solid var(--line); padding: 30px 0 50px; color: var(--muted); font-size: 14px; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 18px; justify-content: space-between; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="img/icon.png" alt="" width="30" height="30">Wristless</a>
+    <nav class="links" aria-label="Main">
+      <a href="#download">Download</a>
+      <a href="#faces">Watch faces</a>
+      <a href="#make">Make your own</a>
+      <a href="#faq">FAQ</a>
+      <a class="gh" href="https://github.com/Urepthor/wristless">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="wrap">
+  <section class="hero" aria-labelledby="title">
+    <div>
+      <h1 id="title">A tiny desktop clock with <span>watch faces you design</span>.</h1>
+      <p class="lead">Pin Wristless to your desktop or float it above your apps. Pick one of 16 watch faces, from a classic dial to the live solar system, or have an AI design you a new one in minutes. Free, open source, and it uses about 4&nbsp;MB of memory.</p>
+      <div class="cta">
+        <a class="btn primary" id="main-download" href="https://github.com/Urepthor/wristless/releases/latest">⬇&nbsp; Download Wristless</a>
+        <a class="btn" href="#download">Other platforms</a>
+      </div>
+      <p class="small" id="version-line">Free for Windows, macOS and Linux · MIT licensed · No account, no ads, no tracking</p>
+    </div>
+    <div class="art" aria-hidden="true">
+      <img class="a1" src="faces/sky.png" alt="" width="450" height="300">
+      <img class="a2" src="faces/classic.png" alt="" width="330" height="330">
+      <img class="a3" src="faces/vibes.png" alt="" width="540" height="285">
+      <img class="a4" src="faces/segment.png" alt="" width="495" height="186">
+    </div>
+  </section>
+
+  <section id="features" aria-labelledby="features-title">
+    <h2 id="features-title">Why Wristless?</h2>
+    <p class="sub">A desktop clock widget that looks the way you want and stays out of your way.</p>
+    <div class="grid g3">
+      <div class="card"><span class="icon">🖥️</span><h3>Desktop or always on top</h3><p>Pin a clock to the wallpaper (it even survives "Show desktop"), or float one above every window and drag it anywhere. Run as many clocks as you like, for example one per time zone.</p></div>
+      <div class="card"><span class="icon">🪶</span><h3>Feather-light</h3><p>Written in Rust, with no embedded browser: about 4&nbsp;MB of memory and close to 0% CPU. A clock only redraws when what it shows actually changes.</p></div>
+      <div class="card"><span class="icon">🎨</span><h3>16 watch faces</h3><p>Analog, digital, flip-clock, 7-segment LEDs, binary, the real solar system, a day-and-night sky, countdowns, and a few silly ones. Every face can be recoloured.</p></div>
+      <div class="card"><span class="icon">✨</span><h3>Design faces with AI</h3><p>A watch face is just two small text files. Copy the built-in prompt into ChatGPT, Claude or Gemini, describe the look you want, and save what it gives you.</p></div>
+      <div class="card"><span class="icon">🧠</span><h3>Faces that think</h3><p>Show a sun by day and a moon at night, your own phrases for every hour, or a countdown to anything, with simple conditions and calculations. It's safe by design: faces can't run code.</p></div>
+      <div class="card"><span class="icon">🎮</span><h3>Gamer-friendly</h3><p>It never steals focus. During fullscreen games, videos and presentations (exclusive or borderless), clocks on that screen step aside automatically.</p></div>
+    </div>
+  </section>
+
+  <section id="download" class="dl" aria-labelledby="download-title">
+    <h2 id="download-title">Download</h2>
+    <p class="sub">Always the latest version, straight from GitHub. Wristless is free and doesn't need any other software installed.</p>
+    <div class="grid g3">
+      <div class="card" data-os="windows">
+        <h3>Windows 10 &amp; 11</h3>
+        <a class="btn primary" href="https://github.com/Urepthor/wristless/releases/latest/download/Wristless-Setup.exe">Download installer</a>
+        <a class="btn" href="https://github.com/Urepthor/wristless/releases/latest/download/Wristless-Portable.exe">Portable .exe (no install)</a>
+        <details><summary>"Windows protected your PC"?</summary>New apps show this until they're code-signed. Click <b>More info</b> → <b>Run anyway</b>. The code is open for anyone to check.</details>
+      </div>
+      <div class="card" data-os="mac">
+        <h3>macOS 11+</h3>
+        <a class="btn primary" href="https://github.com/Urepthor/wristless/releases/latest/download/Wristless-macOS.dmg">Download for Mac</a>
+        <p class="small">One app for Intel and Apple Silicon. Open the .dmg and drag Wristless to Applications.</p>
+        <details><summary>"Apple could not verify…"?</summary>Open <b>System Settings → Privacy &amp; Security</b> and click <b>Open Anyway</b>.</details>
+      </div>
+      <div class="card" data-os="linux">
+        <h3>Linux</h3>
+        <a class="btn primary" href="https://github.com/Urepthor/wristless/releases/latest/download/Wristless-x86_64.AppImage">AppImage (any distro)</a>
+        <a class="btn" href="https://github.com/Urepthor/wristless/releases/latest/download/wristless_amd64.deb">.deb (Debian, Ubuntu, Mint)</a>
+        <details><summary>Notes for Linux</summary>Make the AppImage executable, then double-click it. The tray icon needs a StatusNotifier tray (built into KDE, XFCE, Cinnamon and Ubuntu). macOS and Linux versions are previews.</details>
+      </div>
+    </div>
+    <p class="small" style="margin-top:16px">All versions and release notes: <a href="https://github.com/Urepthor/wristless/releases">GitHub Releases</a> · <a href="https://github.com/Urepthor/wristless/blob/main/CHANGELOG.md">What's new</a></p>
+  </section>
+
+  <section id="faces" aria-labelledby="faces-title">
+    <h2 id="faces-title">Watch faces</h2>
+    <p class="sub">Sixteen built in, and as many as you can imagine on top. Switch with a right-click, and recolour any face in Settings.</p>
+    <div class="grid faces">
+      <figure class="face"><img src="faces/classic.png" alt="Classic analog clock face with a red second hand" loading="lazy" width="330" height="330"><b>Classic</b><span>An analog dial with a date window</span></figure>
+      <figure class="face"><img src="faces/solar.png" alt="Solar system clock showing the planets in their current positions" loading="lazy" width="510" height="600"><b>Solar</b><span>The planets and Moon where they really are right now</span></figure>
+      <figure class="face"><img src="faces/sky.png" alt="Sky watch face with a sunrise over green hills" loading="lazy" width="450" height="300"><b>Sky</b><span>Sun by day, sunsets, and the real moon phase at night</span></figure>
+      <figure class="face"><img src="faces/segment.png" alt="Red 7-segment LED digital clock" loading="lazy" width="495" height="186"><b>Segment</b><span>Glowing 7-segment LEDs</span></figure>
+      <figure class="face"><img src="faces/vibes.png" alt="Sticky note clock saying what time it feels like" loading="lazy" width="540" height="285"><b>Vibes</b><span>"Coffee o'clock", "Food coma", "Go to sleep."</span></figure>
+      <figure class="face"><img src="faces/countdown.png" alt="Countdown clock showing days until New Year" loading="lazy" width="480" height="225"><b>Countdown</b><span>To any date you choose</span></figure>
+      <figure class="face"><img src="faces/flip.png" alt="Retro flip clock" loading="lazy" width="480" height="210"><b>Flip</b><span>Retro flip-clock cards</span></figure>
+      <figure class="face"><img src="faces/binary.png" alt="Binary clock with lit dots" loading="lazy" width="450" height="330"><b>Binary</b><span>Read the dots as 8-4-2-1</span></figure>
+      <figure class="face"><img src="faces/progress.png" alt="Progress bars for the day, week, month and year" loading="lazy" width="510" height="315"><b>Progress</b><span>How much of the year is already gone</span></figure>
+      <figure class="face"><img src="faces/melty.png" alt="Melting surrealist clock draped over a table" loading="lazy" width="420" height="285"><b>Melty</b><span>Time is melting</span></figure>
+      <figure class="face"><img src="faces/weekend.png" alt="Countdown to the weekend" loading="lazy" width="480" height="255"><b>Weekend</b><span>The only countdown that matters</span></figure>
+      <figure class="face"><img src="faces/rings.png" alt="Activity rings clock face" loading="lazy" width="330" height="330"><b>Rings</b><span>Rings that fill with the hours</span></figure>
+      <figure class="face"><img src="faces/mono.png" alt="Minimal digital clock" loading="lazy" width="570" height="225"><b>Mono</b><span>Big, thin digital time</span></figure>
+      <figure class="face"><img src="faces/words.png" alt="Clock that tells the time in words" loading="lazy" width="510" height="225"><b>Words</b><span>"It's twenty past four"</span></figure>
+      <figure class="face"><img src="faces/terminal.png" alt="Green terminal-style clock" loading="lazy" width="510" height="180"><b>Terminal</b><span>A shell prompt with a blinking cursor</span></figure>
+      <figure class="face"><img src="faces/pill.png" alt="Compact pill-shaped clock" loading="lazy" width="435" height="72"><b>Pill</b><span>Compact, for floating on top</span></figure>
+    </div>
+  </section>
+
+  <section id="make" aria-labelledby="make-title">
+    <h2 id="make-title">Make your own watch face</h2>
+    <p class="sub">A watch face is a folder with two small text files: <code>face.svg</code>, an ordinary image with placeholders like <code>{time}</code>, and <code>face.toml</code>, for its name and colour options. No programming needed.</p>
+    <div class="steps">
+      <div class="card"><h3>Copy the AI prompt</h3><p>In Settings → Watch face, click <b>Copy AI prompt</b>. It includes the complete face format.</p></div>
+      <div class="card"><h3>Describe your idea</h3><p>Paste it into any AI chatbot and describe the look: <i>"a retro 80s sunset with a big neon-pink time"</i>. A cheap, fast model is plenty.</p></div>
+      <div class="card"><h3>Save the two files</h3><p>Put them in a new folder in your faces folder. The face appears instantly, and the clock tells you if anything needs fixing.</p></div>
+    </div>
+    <p class="sub" style="margin-top:28px">Prefer to do it by hand? Make an editable copy of any face, or follow the <a href="https://github.com/Urepthor/wristless/blob/main/assets/HOW-TO-MAKE-FACES.md">step-by-step guide</a>. Faces can make decisions too:</p>
+<pre>{if hour24 &gt;= 7 and hour24 &lt; 19}
+  &lt;circle cx="240" cy="50" r="20" fill="#ffd34d"/&gt;     &lt;!-- a sun by day --&gt;
+{else}
+  &lt;circle cx="240" cy="50" r="14" fill="#f1efe4"/&gt;     &lt;!-- a moon at night --&gt;
+{end}
+&lt;text x="20" y="60"&gt;{= duration(until("12-25"))} until Christmas&lt;/text&gt;</pre>
+  </section>
+
+  <section id="faq" class="faq" aria-labelledby="faq-title">
+    <h2 id="faq-title">Questions</h2>
+    <details><summary>Is Wristless free?</summary><p>Yes, completely: free and open source under the MIT license, with no ads, no account and no telemetry. It makes no network connections at all.</p></details>
+    <details><summary>How much memory and CPU does it use?</summary><p>About 4&nbsp;MB of memory and close to 0% CPU. Most faces redraw once a minute; faces with seconds take about a millisecond each second.</p></details>
+    <details><summary>Will it get in the way of my games?</summary><p>No. Wristless never takes keyboard or mouse focus. During fullscreen games, videos and presentations, exclusive or borderless, floating clocks on that screen hide and pinned ones pause. Your other screens aren't affected.</p></details>
+    <details><summary>Can a downloaded watch face harm my computer?</summary><p>No. Faces are drawn as images. Scripts, web content and remote files are ignored, and face logic can only do simple calculations with the clock's own values.</p></details>
+    <details><summary>A clock ended up somewhere I can't reach it.</summary><p>Choose <b>Bring all clocks back to center</b> from the tray icon (or Settings → Behaviour). Wristless also moves clocks back on screen automatically when a monitor is unplugged.</p></details>
+    <details><summary>Where can I report a bug or suggest a feature?</summary><p>On <a href="https://github.com/Urepthor/wristless/issues">GitHub Issues</a>. Made a face you love? Share it with a pull request.</p></details>
+  </section>
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Wristless · free &amp; open source (MIT)</span>
+    <span><a href="https://github.com/Urepthor/wristless">Source code</a> · <a href="https://github.com/Urepthor/wristless/releases">Releases</a> · <a href="https://github.com/Urepthor/wristless/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/Urepthor/wristless/issues">Report a problem</a></span>
+  </div>
+</footer>
+
+<script>
+// Point the big button at the right download for this visitor, and show the latest version number.
+(function () {
+  var ua = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent || "";
+  ua = ua.toLowerCase();
+  var base = "https://github.com/Urepthor/wristless/releases/latest/download/";
+  var pick = /win/.test(ua) ? ["windows", "Wristless-Setup.exe", "Download for Windows"]
+           : /mac|iphone|ipad/.test(ua) ? ["mac", "Wristless-macOS.dmg", "Download for macOS"]
+           : /linux|x11/.test(ua) && !/android/.test(ua) ? ["linux", "Wristless-x86_64.AppImage", "Download for Linux"]
+           : null;
+  if (pick) {
+    var btn = document.getElementById("main-download");
+    btn.href = base + pick[1];
+    btn.innerHTML = "⬇&nbsp; " + pick[2];
+    var card = document.querySelector('[data-os="' + pick[0] + '"]');
+    if (card) card.classList.add("me");
+  }
+  fetch("https://api.github.com/repos/Urepthor/wristless/releases/latest")
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (rel) {
+      if (rel && rel.tag_name) {
+        document.getElementById("version-line").textContent =
+          "Latest version " + rel.tag_name + " · Free for Windows, macOS and Linux · MIT licensed · No account, no ads, no tracking";
+      }
+    })
+    .catch(function () {});
+})();
+</script>
+</body>
+</html>

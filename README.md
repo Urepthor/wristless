@@ -7,6 +7,7 @@ Pin it to your desktop or float it on top of everything, pick a watch face, or h
 
 <p align="center">
   <a href="https://github.com/Urepthor/wristless/releases/latest"><b>⬇ Download</b></a> ·
+  <a href="https://urepthor.github.io/wristless/">Website</a> ·
   <a href="#install">Install</a> ·
   <a href="#make-your-own-watch-face">Make your own face</a> ·
   <a href="#faq">FAQ</a> ·
