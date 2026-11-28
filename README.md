@@ -152,6 +152,8 @@ Add another `[[clock]]` block for each extra clock. Set the environment variable
 
 **Why is the download so small?** Wristless is written in Rust and draws faces with [resvg](https://github.com/linebender/resvg). There's no embedded web browser, unlike apps built with Electron or Tauri.
 
+**Will it get in the way of games?** No. Wristless never takes keyboard or mouse focus. When a game, video or presentation goes fullscreen (exclusive or borderless) on a screen, floating clocks on that screen hide and pinned clocks there pause, so they use no CPU. Your other screens aren't affected. If you turn hiding off in Settings, floating clocks stay visible but clicks pass straight through them.
+
 **Does it connect to the internet?** No. Wristless makes no network connections at all.
 
 **Can a downloaded watch face harm my computer?** Faces are rendered as images. Scripts, web content and remote files are ignored, so a face can't run code.

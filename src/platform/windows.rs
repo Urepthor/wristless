@@ -15,14 +15,15 @@ use windows_sys::Win32::Graphics::Gdi::{
 use windows_sys::Win32::System::Console::{ATTACH_PARENT_PROCESS, AttachConsole, GetStdHandle, STD_OUTPUT_HANDLE};
 
 use windows_sys::Win32::UI::Shell::{
-    DefSubclassProc, QUERY_USER_NOTIFICATION_STATE, QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN,
-    SHQueryUserNotificationState, SetWindowSubclass,
+    DefSubclassProc, QUERY_USER_NOTIFICATION_STATE, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState,
+    SetWindowSubclass,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    FindWindowW, GW_HWNDNEXT, GW_HWNDPREV, GWL_EXSTYLE, GWL_STYLE, GetClassNameW, GetWindow, GetWindowLongPtrW, HWND_BOTTOM, HWND_TOP,
-    MA_NOACTIVATE, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetWindowLongPtrW, SetWindowPos, ULW_ALPHA,
+    FindWindowW, GW_HWNDNEXT, GW_HWNDPREV, GWL_EXSTYLE, GWL_STYLE, GetClassNameW, GetForegroundWindow, GetWindow, GetWindowLongPtrW,
+    GetWindowRect, HWND_BOTTOM, HWND_NOTOPMOST, HWND_TOP, HWND_TOPMOST, IsZoomed, MA_NOACTIVATE, SW_HIDE, SW_SHOWNOACTIVATE,
+    SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetWindowLongPtrW, SetWindowPos, ShowWindow, ULW_ALPHA,
     UpdateLayeredWindow, WINDOWPOS, WM_MOUSEACTIVATE, WM_WINDOWPOSCHANGING, WS_CAPTION, WS_EX_APPWINDOW, WS_EX_LAYERED, WS_EX_NOACTIVATE,
-    WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_POPUP, WS_SYSMENU, WS_THICKFRAME,
+    WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_POPUP, WS_SYSMENU, WS_THICKFRAME,
 };
 use winit::event_loop::ActiveEventLoop;
 use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
@@ -235,13 +236,35 @@ fn desktop_slot() -> HWND {
 }
 
 /// Tell the platform layer whether this clock is pinned to the desktop.
-pub fn set_pinned(window: &Window, pinned: bool) {
+pub fn set_level(window: &Window, pinned: bool) {
     let hwnd = hwnd_of(window);
-    PINNED.with(|p| {
-        let mut p = p.borrow_mut();
-        if pinned { p.insert(hwnd as usize) } else { p.remove(&(hwnd as usize)) }
-    });
-    maintain();
+    let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
+    unsafe {
+        // Drop always-on-top first; then (if pinned) let maintain() slot it just above the desktop.
+        PINNED.with(|p| p.borrow_mut().remove(&(hwnd as usize)));
+        SetWindowPos(hwnd, if pinned { HWND_NOTOPMOST } else { HWND_TOPMOST }, 0, 0, 0, 0, flags);
+    }
+    if pinned {
+        PINNED.with(|p| p.borrow_mut().insert(hwnd as usize));
+        maintain();
+    }
+}
+
+/// Let mouse clicks pass straight through the clock to whatever is underneath.
+pub fn set_click_through(window: &Window, on: bool) {
+    let hwnd = hwnd_of(window);
+    unsafe {
+        let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32;
+        let want = if on { ex | WS_EX_TRANSPARENT } else { ex & !WS_EX_TRANSPARENT };
+        if want != ex {
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, want as isize);
+        }
+    }
+}
+
+/// Hide or show a clock without ever activating it (showing must not steal focus from a game).
+pub fn set_hidden(window: &Window, hidden: bool) {
+    unsafe { ShowWindow(hwnd_of(window), if hidden { SW_HIDE } else { SW_SHOWNOACTIVATE }) };
 }
 
 /// Called once per second: keep pinned clocks directly above the desktop, whatever happened to
@@ -264,11 +287,38 @@ pub fn maintain() {
     }
 }
 
-/// True while a fullscreen game, video or presentation is in front.
-pub fn fullscreen_app_running() -> bool {
-    let mut state: QUERY_USER_NOTIFICATION_STATE = 0;
-    let ok = unsafe { SHQueryUserNotificationState(&mut state) } >= 0;
-    ok && matches!(state, QUNS_BUSY | QUNS_RUNNING_D3D_FULL_SCREEN | QUNS_PRESENTATION_MODE)
+/// The monitor (as [x, y, width, height]) where a fullscreen app is in front: an exclusive-fullscreen
+/// or borderless-windowed game, a fullscreen video, or a presentation. `None` when there is none.
+pub fn fullscreen_monitor() -> Option<[i32; 4]> {
+    use windows_sys::Win32::Foundation::RECT;
+    use windows_sys::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow};
+    unsafe {
+        let fg = GetForegroundWindow();
+        if fg.is_null()
+            || is_ours(fg)
+            || class_is(fg, &["Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "NotifyIconOverflowWindow"])
+        {
+            return None;
+        }
+        let mut info: MONITORINFO = std::mem::zeroed();
+        info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+        if GetMonitorInfoW(MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST), &mut info) == 0 {
+            return None;
+        }
+        let m = info.rcMonitor;
+        let mut r: RECT = std::mem::zeroed();
+        GetWindowRect(fg, &mut r);
+        // Borderless fullscreen: the window covers its whole monitor, taskbar included. Ordinary
+        // maximized windows (which also overhang the screen edges slightly) don't count.
+        let covers = r.left <= m.left && r.top <= m.top && r.right >= m.right && r.bottom >= m.bottom;
+        let style = GetWindowLongPtrW(fg, GWL_STYLE) as u32;
+        let maximized_window = IsZoomed(fg) != 0 && style & WS_CAPTION == WS_CAPTION;
+        // Exclusive fullscreen (Direct3D) and presentation mode, as reported by Windows itself.
+        let mut state: QUERY_USER_NOTIFICATION_STATE = 0;
+        let reported =
+            SHQueryUserNotificationState(&mut state) >= 0 && matches!(state, QUNS_RUNNING_D3D_FULL_SCREEN | QUNS_PRESENTATION_MODE);
+        ((covers && !maximized_window) || reported).then(|| [m.left, m.top, m.right - m.left, m.bottom - m.top])
+    }
 }
 
 pub fn show_context_menu(window: &Window, menu: &Menu) {

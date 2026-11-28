@@ -31,6 +31,20 @@ struct Widget {
     last_scale: f32,
     needs_placement: bool,
     size: (u32, u32),
+    fullscreen: Fullscreen,
+}
+
+/// What a clock does while a fullscreen game, video or presentation covers its monitor.
+#[derive(Clone, Copy, PartialEq)]
+enum Fullscreen {
+    /// No fullscreen app on this clock's monitor.
+    No,
+    /// Floating clock, hidden so it can't cover the game.
+    Hidden,
+    /// Floating clock the user wants to keep visible: clicks pass through it.
+    PassThrough,
+    /// Pinned clock behind the game: left completely alone, not even redrawn.
+    Covered,
 }
 
 struct App {
@@ -44,7 +58,6 @@ struct App {
     renderer: Renderer,
     widgets: Vec<Widget>,
     tray: tray::Tray,
-    hidden_for_fullscreen: bool,
     started: bool,
     monitors: Vec<[i32; 4]>,
 }
@@ -81,7 +94,6 @@ pub fn run() {
         renderer: Renderer::new(),
         widgets: Vec::new(),
         tray: tray::Tray::new(),
-        hidden_for_fullscreen: false,
         started: false,
         monitors: Vec::new(),
         cfg,
@@ -140,6 +152,7 @@ impl App {
                     last_scale: 0.0,
                     needs_placement: saved.is_none(),
                     size: (0, 0),
+                    fullscreen: Fullscreen::No,
                 };
                 Self::apply_window_flags(&mut w, c);
                 self.widgets.push(w);
@@ -148,10 +161,11 @@ impl App {
         }
     }
 
+    /// Apply always-on-top / pinned and click-through. These go through the platform layer, which
+    /// on Windows never activates the clock (so it can't steal focus from a game or anything else).
     fn apply_window_flags(w: &mut Widget, c: &ClockCfg) {
-        w.window.set_window_level(level(c.mode));
-        let _ = w.window.set_cursor_hittest(!c.click_through);
-        platform::set_pinned(&w.window, c.mode == Mode::Desktop);
+        platform::set_level(&w.window, c.mode == Mode::Desktop);
+        platform::set_click_through(&w.window, c.click_through || w.fullscreen == Fullscreen::PassThrough);
         w.surface.after_window_change(&w.window);
     }
 
@@ -180,6 +194,9 @@ impl App {
 
     fn render(&mut self, i: usize) {
         let w = &mut self.widgets[i];
+        if matches!(w.fullscreen, Fullscreen::Hidden | Fullscreen::Covered) {
+            return; // nobody can see it: don't spend any CPU while a game is running
+        }
         let Some(c) = self.cfg.clock(&w.id) else { return };
         let face = self.lib.get(&c.face);
         let tokens = clock::tokens(&clock::now_in(&c.timezone), c);
@@ -246,33 +263,64 @@ impl App {
             self.widgets.iter_mut().for_each(|w| w.last_svg.clear());
             self.tray.set_menu(menu::tray_items(&self.cfg, &self.lib));
         }
-        // Get out of the way of fullscreen games, videos and presentations.
-        let hide = self.cfg.hide_when_fullscreen && platform::fullscreen_app_running();
-        if hide != self.hidden_for_fullscreen {
-            self.hidden_for_fullscreen = hide;
-            for w in &mut self.widgets {
-                if w.applied.mode == Mode::Floating {
-                    w.window.set_visible(!hide);
-                    w.surface.after_window_change(&w.window);
-                }
-            }
-        }
+        // Get out of the way of fullscreen games (exclusive or borderless), videos and presentations.
+        let fullscreen = platform::fullscreen_monitor();
+        self.update_fullscreen(fullscreen);
         for i in 0..self.widgets.len() {
             self.render(i);
         }
-        platform::maintain();
         platform::sync_theme();
-        // Monitors added, removed or rearranged: make sure every clock is still visible.
-        let monitors = monitor_signature(el);
-        if monitors != self.monitors {
-            self.monitors = monitors;
-            self.widgets.iter().for_each(|w| keep_in_view(&w.window, w.size));
+        if fullscreen.is_none() {
+            // Window-stack upkeep and repositioning only happen when no fullscreen app is running: games
+            // often change the screen resolution, and clocks must not move or reorder because of it.
+            platform::maintain();
+            // Monitors added, removed or rearranged: make sure every clock is still visible.
+            let monitors = monitor_signature(el);
+            if monitors != self.monitors {
+                self.monitors = monitors;
+                self.widgets.iter().for_each(|w| keep_in_view(&w.window, w.size));
+            }
         }
         if self.state_dirty.is_some_and(|t| t.elapsed() > Duration::from_millis(800)) {
             // A drag just ended: pull the clock back if it was dropped partly off screen.
-            self.widgets.iter().for_each(|w| keep_in_view(&w.window, w.size));
+            if fullscreen.is_none() {
+                self.widgets.iter().for_each(|w| keep_in_view(&w.window, w.size));
+            }
             self.state_dirty = None;
             let _ = self.state.save(&self.paths.state);
+        }
+    }
+
+    /// Decide, per clock, how to stay out of the way of a fullscreen app on its monitor.
+    fn update_fullscreen(&mut self, fullscreen: Option<[i32; 4]>) {
+        let hide = self.cfg.hide_when_fullscreen;
+        for w in &mut self.widgets {
+            let covered = fullscreen.is_some_and(|m| {
+                let Ok(p) = w.window.outer_position() else { return false };
+                let (cx, cy) = (p.x + w.size.0 as i32 / 2, p.y + w.size.1 as i32 / 2);
+                cx >= m[0] && cy >= m[1] && cx < m[0] + m[2] && cy < m[1] + m[3]
+            });
+            let want = match (covered, w.applied.mode, hide) {
+                (false, ..) => Fullscreen::No,
+                (true, Mode::Desktop, _) => Fullscreen::Covered,
+                (true, Mode::Floating, true) => Fullscreen::Hidden,
+                (true, Mode::Floating, false) => Fullscreen::PassThrough,
+            };
+            if want == w.fullscreen {
+                continue;
+            }
+            let was = std::mem::replace(&mut w.fullscreen, want);
+            if was == Fullscreen::Hidden {
+                platform::set_hidden(&w.window, false);
+            }
+            match want {
+                Fullscreen::Hidden => platform::set_hidden(&w.window, true),
+                _ => {
+                    platform::set_click_through(&w.window, w.applied.click_through || want == Fullscreen::PassThrough);
+                    w.surface.after_window_change(&w.window);
+                    w.last_svg.clear(); // redraw now; it may have been paused
+                }
+            }
         }
     }
 

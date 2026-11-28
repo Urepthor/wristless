@@ -135,10 +135,21 @@ impl Drop for Surface {
 /// Pinning is handled by winit's window level on these platforms.
 pub fn maintain() {}
 
-pub fn set_pinned(_window: &Window, _pinned: bool) {}
+pub fn set_level(window: &Window, pinned: bool) {
+    window.set_window_level(if pinned { winit::window::WindowLevel::AlwaysOnBottom } else { winit::window::WindowLevel::AlwaysOnTop });
+}
 
-pub fn fullscreen_app_running() -> bool {
-    false
+pub fn set_click_through(window: &Window, on: bool) {
+    let _ = window.set_cursor_hittest(!on);
+}
+
+pub fn set_hidden(window: &Window, hidden: bool) {
+    window.set_visible(!hidden);
+}
+
+/// Fullscreen detection isn't implemented on macOS/Linux yet.
+pub fn fullscreen_monitor() -> Option<[i32; 4]> {
+    None
 }
 
 /// Usable monitor areas; empty means "use the full monitor rectangles from winit".

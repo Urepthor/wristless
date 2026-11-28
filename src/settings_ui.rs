@@ -478,7 +478,8 @@ impl SettingsApp {
             let _ = std::fs::write(&self.paths.bring_back, "");
         }
         ui.checkbox(&mut self.cfg.start_with_system, "Start Wristless when I log in");
-        ui.checkbox(&mut self.cfg.hide_when_fullscreen, "Hide floating clocks during fullscreen games, videos and presentations");
+        ui.checkbox(&mut self.cfg.hide_when_fullscreen, "Hide floating clocks during fullscreen games, videos and presentations")
+            .on_hover_text("Works for exclusive and borderless fullscreen. When this is off, clocks stay visible but clicks pass through them, so they never get in the way of a game.");
     }
 
     fn about_tab(&self, ui: &mut egui::Ui) {
