@@ -8,7 +8,7 @@ use std::time::{Duration, Instant, SystemTime};
 use eframe::egui::{self, Color32, RichText, TextureHandle, TextureOptions, vec2};
 
 use crate::clock::{self, DATE_PRESETS};
-use crate::config::{ClockCfg, Config, HourFormat, Mode, Paths, Show, State, mtime};
+use crate::config::{ClockCfg, Config, DEFAULT_SHORTCUT, HourFormat, Mode, Paths, ShortcutMode, Show, State, mtime};
 use crate::face::{FACES_MD, Library, VarKind};
 use crate::render::{self, Renderer};
 use crate::util;
@@ -66,6 +66,9 @@ struct SettingsApp {
     /// Result of "Check now": None while checking.
     update_check: Option<UpdateSlot>,
     update_requested: bool,
+    /// Waiting for the user to press a new shortcut.
+    recording_shortcut: bool,
+    shortcut_error: Option<String>,
 }
 
 pub fn run(paths: Paths, clock_id: Option<String>, tab: Option<String>) -> ExitCode {
@@ -116,6 +119,8 @@ impl SettingsApp {
             copy_error: None,
             update_check: None,
             update_requested: false,
+            recording_shortcut: false,
+            shortcut_error: None,
             custom_date,
             load_error,
             selected,
@@ -489,6 +494,56 @@ impl SettingsApp {
         ui.checkbox(&mut self.cfg.start_with_system, "Start Wristless when I log in");
         ui.checkbox(&mut self.cfg.hide_when_fullscreen, "Hide floating clocks during fullscreen games, videos and presentations")
             .on_hover_text("Works for exclusive and borderless fullscreen. When this is off, clocks stay visible but clicks pass through them, so they never get in the way of a game.");
+        ui.add_space(12.0);
+        self.shortcut_ui(ui);
+    }
+
+    fn shortcut_ui(&mut self, ui: &mut egui::Ui) {
+        ui.heading("Shortcut");
+        ui.label("Show every clock on top of everything, even over fullscreen and borderless games. Clicks pass through, so your game keeps focus.");
+        if self.recording_shortcut
+            && let Some(result) = ui.input(|i| recorded_shortcut(&i.events))
+        {
+            self.recording_shortcut = false;
+            self.shortcut_error = None;
+            match result {
+                Ok(text) if text == self.cfg.shortcut => {}
+                Ok(text) => match crate::shortcut::check_available(&text) {
+                    Ok(()) => self.cfg.shortcut = text,
+                    Err(e) => self.shortcut_error = Some(e),
+                },
+                Err(Some(e)) => self.shortcut_error = Some(e),
+                Err(None) => {} // cancelled
+            }
+        }
+        ui.horizontal_wrapped(|ui| {
+            let current = if self.cfg.shortcut.trim().is_empty() { "Off".to_string() } else { self.cfg.shortcut.clone() };
+            ui.label(RichText::new(current).strong().monospace());
+            if self.recording_shortcut {
+                ui.label(RichText::new("Press the new shortcut… (Esc to cancel)").color(Color32::from_rgb(0xff, 0xb0, 0x40)));
+                ui.ctx().request_repaint();
+            } else if ui.button("Change…").clicked() {
+                self.recording_shortcut = true;
+                self.shortcut_error = None;
+            }
+            if !self.cfg.shortcut.is_empty() && !self.recording_shortcut && ui.button("Turn off").clicked() {
+                self.cfg.shortcut.clear();
+            }
+            if self.cfg.shortcut != DEFAULT_SHORTCUT && !self.recording_shortcut && ui.button(format!("Use {DEFAULT_SHORTCUT}")).clicked() {
+                self.shortcut_error = crate::shortcut::check_available(DEFAULT_SHORTCUT).err();
+                if self.shortcut_error.is_none() {
+                    self.cfg.shortcut = DEFAULT_SHORTCUT.into();
+                }
+            }
+        });
+        if let Some(e) = &self.shortcut_error {
+            ui.colored_label(Color32::LIGHT_RED, e);
+        }
+        ui.add_enabled_ui(!self.cfg.shortcut.is_empty(), |ui| {
+            ui.radio_value(&mut self.cfg.shortcut_mode, ShortcutMode::TapOrHold, "Tap to switch on or off, or hold to show while held");
+            ui.radio_value(&mut self.cfg.shortcut_mode, ShortcutMode::Toggle, "Tap to switch on or off");
+            ui.radio_value(&mut self.cfg.shortcut_mode, ShortcutMode::Hold, "Show only while held");
+        });
     }
 
     fn about_tab(&mut self, ui: &mut egui::Ui) {
@@ -649,4 +704,68 @@ fn ai_prompt() -> String {
          The look I want: <DESCRIBE YOUR WATCH FACE HERE>\n\n\
          --- SPECIFICATION (FACES.md) ---\n\n{FACES_MD}"
     )
+}
+
+/// The shortcut typed while recording: `Ok("Ctrl+Alt+W")`, `Err(Some(reason))` if it can't be
+/// used, `Err(None)` for Esc, or `None` while nothing has been pressed yet.
+fn recorded_shortcut(events: &[egui::Event]) -> Option<Result<String, Option<String>>> {
+    events.iter().find_map(|e| match e {
+        egui::Event::Key { key, pressed: true, modifiers, .. } => Some(shortcut_text(*key, *modifiers)),
+        _ => None,
+    })
+}
+
+fn shortcut_text(key: egui::Key, m: egui::Modifiers) -> Result<String, Option<String>> {
+    use egui::Key;
+    if key == Key::Escape && !m.any() {
+        return Err(None);
+    }
+    // egui's key names mostly match what the shortcut parser expects; a few differ.
+    let name = match key {
+        Key::Equals => "Equal",
+        Key::OpenBracket => "BracketLeft",
+        Key::CloseBracket => "BracketRight",
+        Key::Backtick => "Backquote",
+        Key::ArrowUp => "ArrowUp",
+        Key::ArrowDown => "ArrowDown",
+        Key::ArrowLeft => "ArrowLeft",
+        Key::ArrowRight => "ArrowRight",
+        k => k.name(),
+    };
+    let function_key = name.len() > 1 && name.starts_with('F') && name[1..].chars().all(|c| c.is_ascii_digit());
+    let mut parts = Vec::new();
+    if m.ctrl {
+        parts.push("Ctrl");
+    }
+    if m.alt {
+        parts.push("Alt");
+    }
+    if m.shift {
+        parts.push("Shift");
+    }
+    if m.mac_cmd {
+        parts.push("Cmd");
+    }
+    if parts.is_empty() && !function_key {
+        return Err(Some("Add Ctrl, Alt or Shift (or use an F-key), so the shortcut doesn't block normal typing.".into()));
+    }
+    parts.push(name);
+    let text = parts.join("+");
+    crate::shortcut::parse(&text).map(|_| text).map_err(|_| Some(format!("{name} can't be used in a shortcut. Try another key.")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use egui::{Key, Modifiers};
+
+    #[test]
+    fn recorded_shortcuts() {
+        let ctrl_alt = Modifiers { ctrl: true, alt: true, ..Default::default() };
+        assert_eq!(shortcut_text(Key::W, ctrl_alt), Ok("Ctrl+Alt+W".into()));
+        assert_eq!(shortcut_text(Key::Backtick, Modifiers::SHIFT), Ok("Shift+Backquote".into()));
+        assert_eq!(shortcut_text(Key::F9, Modifiers::NONE), Ok("F9".into()));
+        assert_eq!(shortcut_text(Key::Escape, Modifiers::NONE), Err(None));
+        assert!(matches!(shortcut_text(Key::W, Modifiers::NONE), Err(Some(_))));
+    }
 }

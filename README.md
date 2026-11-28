@@ -27,6 +27,7 @@ Pin it to your desktop or float it on top of everything, pick a watch face, or h
 - **Easy to install:** a 4.5 MB installer on Windows, a normal app on macOS, an AppImage on Linux.
 - **Watch faces are just two small text files**, so you, or any AI chatbot, can make new ones in minutes. Faces can even make decisions: a sun by day and a moon at night, your own phrases for every hour, countdowns to anything.
 - Several clocks at once (for example one per time zone), click-through mode, and it hides automatically during fullscreen games and videos.
+- **Check the time mid-game:** press **Ctrl+Alt+W** (you can change it) to show your clocks over any fullscreen or borderless game without leaving it. Tap to switch them on and off, or hold to show them only while held.
 - Free, open source, and private: no account and no telemetry. Updates are one click from the menu, and never pop up.
 
 ## Install
@@ -132,6 +133,8 @@ Everything in the Settings window is stored in a plain text file, `settings.toml
 ```toml
 start_with_system = true
 hide_when_fullscreen = true
+shortcut = "Ctrl+Alt+W"   # shows every clock over everything; "" turns it off
+shortcut_mode = "tap-or-hold"   # "tap-or-hold", "toggle" or "hold"
 
 [[clock]]
 face = "classic"
@@ -160,6 +163,8 @@ Add another `[[clock]]` block for each extra clock. Set the environment variable
 **Why is the download so small?** Wristless is written in Rust and draws faces with [resvg](https://github.com/linebender/resvg). There's no embedded web browser, unlike apps built with Electron or Tauri.
 
 **Will it get in the way of games?** No. Wristless never takes keyboard or mouse focus. When a game, video or presentation goes fullscreen (exclusive or borderless) on a screen, floating clocks on that screen hide and pinned clocks there pause, so they use no CPU. Your other screens aren't affected. If you turn hiding off in Settings, floating clocks stay visible but clicks pass straight through them.
+
+**How do I see the time while playing?** Press **Ctrl+Alt+W**. Every clock appears on top of the game, and clicks pass through it, so the game keeps focus. With the standard setting, a quick tap switches the clocks on until you tap again, and holding the keys shows them only while held. Change the keys or choose toggle-only or hold-only in **Settings → Behaviour**. A few older games that use true exclusive fullscreen can't show anything on top of them; switching the game to borderless or windowed fullscreen fixes that.
 
 **Does it connect to the internet?** Only to check for updates: about once a day it asks GitHub which version is the newest. Nothing about you is sent, there are no accounts and no tracking, and you can turn the check off in **Settings → About**. If a new version exists, an "Update to …" item appears in the right-click and tray menus (never a popup); one click downloads it, checks its fingerprint, installs it and restarts Wristless.
 

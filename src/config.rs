@@ -83,6 +83,19 @@ fn default_hour_format() -> HourFormat {
     if ["en_US", "en_CA", "en_AU", "en_PH", "en_IN"].iter().any(|l| lang.starts_with(l)) { HourFormat::H12 } else { HourFormat::H24 }
 }
 
+/// What the "show over everything" shortcut does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "kebab-case")]
+pub enum ShortcutMode {
+    /// A quick press switches it on or off; holding the keys shows the clocks until you let go.
+    #[default]
+    TapOrHold,
+    /// Every press switches it on or off.
+    Toggle,
+    /// Clocks show only while the keys are held down.
+    Hold,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
@@ -90,13 +103,26 @@ pub struct Config {
     pub hide_when_fullscreen: bool,
     /// Ask GitHub about once a day whether a newer version exists (shown only in the menus).
     pub check_for_updates: bool,
+    /// Keyboard shortcut that shows every clock on top of everything, even fullscreen games,
+    /// e.g. `Ctrl+Alt+W` or `F9`. Empty turns it off.
+    pub shortcut: String,
+    pub shortcut_mode: ShortcutMode,
     #[serde(rename = "clock")]
     pub clocks: Vec<ClockCfg>,
 }
 
+pub const DEFAULT_SHORTCUT: &str = "Ctrl+Alt+W";
+
 impl Default for Config {
     fn default() -> Self {
-        Config { start_with_system: true, hide_when_fullscreen: true, check_for_updates: true, clocks: vec![ClockCfg::default()] }
+        Config {
+            start_with_system: true,
+            hide_when_fullscreen: true,
+            check_for_updates: true,
+            shortcut: DEFAULT_SHORTCUT.into(),
+            shortcut_mode: ShortcutMode::TapOrHold,
+            clocks: vec![ClockCfg::default()],
+        }
     }
 }
 

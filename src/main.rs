@@ -11,6 +11,7 @@ mod menu;
 mod platform;
 mod render;
 mod settings_ui;
+mod shortcut;
 mod template;
 mod tray;
 mod update;

@@ -15,7 +15,7 @@ use crate::config::{ClockCfg, Config, HourFormat, Mode, Paths, State, mtime};
 use crate::face::{self, Library};
 use crate::platform::{self, Surface};
 use crate::render::Renderer;
-use crate::{clock, menu, tray, update, util};
+use crate::{clock, menu, shortcut, tray, update, util};
 
 pub enum UserEvent {
     Menu(MenuEvent),
@@ -24,6 +24,8 @@ pub enum UserEvent {
     UpdateChecked(Result<update::Status, String>),
     /// Result of a background update install.
     UpdateInstalled(Result<update::Outcome, String>),
+    /// The "show over everything" shortcut was pressed or released.
+    Shortcut(global_hotkey::GlobalHotKeyEvent),
 }
 
 struct Widget {
@@ -49,6 +51,9 @@ enum Fullscreen {
     PassThrough,
     /// Pinned clock behind the game: left completely alone, not even redrawn.
     Covered,
+    /// The shortcut is showing it on top of everything, fullscreen apps included. Clicks pass
+    /// through, so nothing can take focus away from a game.
+    Peek,
 }
 
 struct App {
@@ -70,6 +75,8 @@ struct App {
     update_checked: Option<Instant>,
     install_when_checked: bool,
     started_at: Instant,
+    shortcut: shortcut::Shortcut,
+    peek: shortcut::Peek,
 }
 
 pub fn run() {
@@ -88,6 +95,8 @@ pub fn run() {
     MenuEvent::set_event_handler(Some(std::sync::Arc::new(move |e| drop(p.send_event(UserEvent::Menu(e))))));
     let p = proxy.clone();
     TrayIconEvent::set_event_handler(Some(move |e| drop(p.send_event(UserEvent::Tray(e)))));
+    let p = proxy.clone();
+    global_hotkey::GlobalHotKeyEvent::set_event_handler(Some(move |e| drop(p.send_event(UserEvent::Shortcut(e)))));
 
     let cfg = Config::load(&paths.settings).unwrap_or_else(|e| {
         eprintln!("{e}");
@@ -113,6 +122,8 @@ pub fn run() {
         update_checked: None,
         install_when_checked: false,
         started_at: Instant::now(),
+        shortcut: shortcut::Shortcut::new(),
+        peek: shortcut::Peek::default(),
         cfg,
         paths,
     };
@@ -182,8 +193,9 @@ impl App {
     /// Apply always-on-top / pinned and click-through. These go through the platform layer, which
     /// on Windows never activates the clock (so it can't steal focus from a game or anything else).
     fn apply_window_flags(w: &mut Widget, c: &ClockCfg) {
-        platform::set_level(&w.window, c.mode == Mode::Desktop);
-        platform::set_click_through(&w.window, c.click_through || w.fullscreen == Fullscreen::PassThrough);
+        let peek = w.fullscreen == Fullscreen::Peek;
+        platform::set_level(&w.window, c.mode == Mode::Desktop && !peek);
+        platform::set_click_through(&w.window, c.click_through || peek || w.fullscreen == Fullscreen::PassThrough);
         w.surface.after_window_change(&w.window);
     }
 
@@ -208,6 +220,20 @@ impl App {
             }
         }
         self.tray.set_menu(menu::tray_items(&self.cfg, &self.lib, &self.update));
+        self.shortcut.set(&self.cfg.shortcut);
+        if self.cfg.shortcut.trim().is_empty() {
+            self.peek = shortcut::Peek::default();
+        }
+    }
+
+    /// Re-check which clocks a fullscreen app covers (or the shortcut shows) and redraw.
+    fn refresh_visibility(&mut self) -> Option<[i32; 4]> {
+        let fullscreen = platform::fullscreen_monitor();
+        self.update_fullscreen(fullscreen);
+        for i in 0..self.widgets.len() {
+            self.render(i);
+        }
+        fullscreen
     }
 
     fn render(&mut self, i: usize) {
@@ -298,10 +324,10 @@ impl App {
             self.tray.set_menu(menu::tray_items(&self.cfg, &self.lib, &self.update));
         }
         // Get out of the way of fullscreen games (exclusive or borderless), videos and presentations.
-        let fullscreen = platform::fullscreen_monitor();
-        self.update_fullscreen(fullscreen);
-        for i in 0..self.widgets.len() {
-            self.render(i);
+        let fullscreen = self.refresh_visibility();
+        if self.peek.active {
+            // Stay above a game that keeps raising itself.
+            self.widgets.iter().for_each(|w| platform::set_level(&w.window, false));
         }
         platform::sync_theme();
         if fullscreen.is_none() {
@@ -335,6 +361,7 @@ impl App {
                 cx >= m[0] && cy >= m[1] && cx < m[0] + m[2] && cy < m[1] + m[3]
             });
             let want = match (covered, w.applied.mode, hide) {
+                _ if self.peek.active => Fullscreen::Peek,
                 (false, ..) => Fullscreen::No,
                 (true, Mode::Desktop, _) => Fullscreen::Covered,
                 (true, Mode::Floating, true) => Fullscreen::Hidden,
@@ -343,14 +370,19 @@ impl App {
             if want == w.fullscreen {
                 continue;
             }
-            let was = std::mem::replace(&mut w.fullscreen, want);
-            if was == Fullscreen::Hidden {
-                platform::set_hidden(&w.window, false);
+            match std::mem::replace(&mut w.fullscreen, want) {
+                Fullscreen::Hidden => platform::set_hidden(&w.window, false),
+                Fullscreen::Peek => platform::set_level(&w.window, w.applied.mode == Mode::Desktop),
+                _ => {}
             }
             match want {
                 Fullscreen::Hidden => platform::set_hidden(&w.window, true),
                 _ => {
-                    platform::set_click_through(&w.window, w.applied.click_through || want == Fullscreen::PassThrough);
+                    if want == Fullscreen::Peek {
+                        platform::set_level(&w.window, false); // on top of everything
+                    }
+                    let through = matches!(want, Fullscreen::PassThrough | Fullscreen::Peek);
+                    platform::set_click_through(&w.window, w.applied.click_through || through);
                     w.surface.after_window_change(&w.window);
                     w.last_svg.clear(); // redraw now; it may have been paused
                 }
@@ -506,6 +538,11 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::Menu(e) => self.on_menu(el, &e.id.0),
             UserEvent::Tray(TrayIconEvent::DoubleClick { .. }) => util::open_settings(self.cfg.clocks.first().map(|c| c.id.as_str())),
             UserEvent::Tray(_) => {}
+            UserEvent::Shortcut(e) => {
+                if self.shortcut.is(e.id()) && self.peek.on(e.state(), self.cfg.shortcut_mode, Instant::now()) {
+                    self.refresh_visibility();
+                }
+            }
             UserEvent::UpdateChecked(result) => {
                 self.update_busy = false;
                 let (status, install_now) = match result {

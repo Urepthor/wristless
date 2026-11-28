@@ -9,6 +9,16 @@ Watch faces can declare the oldest version they work with in `face.toml` (`requi
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-28
+
+### Added
+- **Show over everything shortcut**: press **Ctrl+Alt+W** to show every clock on top of all
+  windows, including fullscreen and borderless games, without taking focus away from them (clicks
+  pass through). Tap to switch the clocks on or off, or hold the keys to show them only while
+  held. Change the keys, choose toggle-only or hold-only, or turn it off in Settings → Behaviour
+  (`shortcut` and `shortcut_mode` in `settings.toml`). Settings warns if another program already
+  uses the keys you pick. Works on Windows, macOS and Linux with X11 (not yet on Wayland).
+
 ## [0.3.0] - 2026-11-28
 
 ### Added
@@ -87,7 +97,8 @@ First release.
 - `wristless --check-face` and `--render-face`.
 - Installers: Windows setup and portable exe, macOS universal `.dmg`, Linux AppImage and `.deb`.
 
-[Unreleased]: https://github.com/Urepthor/wristless/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/Urepthor/wristless/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/Urepthor/wristless/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Urepthor/wristless/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Urepthor/wristless/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Urepthor/wristless/releases/tag/v0.1.0
