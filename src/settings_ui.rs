@@ -35,6 +35,9 @@ const TIMEZONES: &[&str] = &[
     "Pacific/Auckland",
 ];
 
+/// Where a background "Check now" puts its answer (None while it's still checking).
+type UpdateSlot = std::sync::Arc<std::sync::Mutex<Option<Result<crate::update::Status, String>>>>;
+
 #[derive(PartialEq, Clone, Copy)]
 enum Tab {
     Clock,
@@ -60,6 +63,9 @@ struct SettingsApp {
     custom_date: bool,
     copied_at: Option<Instant>,
     copy_error: Option<String>,
+    /// Result of "Check now": None while checking.
+    update_check: Option<UpdateSlot>,
+    update_requested: bool,
 }
 
 pub fn run(paths: Paths, clock_id: Option<String>, tab: Option<String>) -> ExitCode {
@@ -108,6 +114,8 @@ impl SettingsApp {
             },
             copied_at: None,
             copy_error: None,
+            update_check: None,
+            update_requested: false,
             custom_date,
             load_error,
             selected,
@@ -483,10 +491,14 @@ impl SettingsApp {
             .on_hover_text("Works for exclusive and borderless fullscreen. When this is off, clocks stay visible but clicks pass through them, so they never get in the way of a game.");
     }
 
-    fn about_tab(&self, ui: &mut egui::Ui) {
+    fn about_tab(&mut self, ui: &mut egui::Ui) {
         ui.heading(format!("Wristless {}", env!("CARGO_PKG_VERSION")));
         ui.label("A tiny desktop clock with AI-friendly watch faces. Free and open source (MIT).");
-        ui.hyperlink_to("Website, help & updates", "https://github.com/Urepthor/wristless");
+        ui.add_space(6.0);
+        self.updates_ui(ui);
+        ui.add_space(10.0);
+        ui.hyperlink_to("Website", "https://urepthor.github.io/wristless/");
+        ui.hyperlink_to("Source code & release notes", "https://github.com/Urepthor/wristless");
         ui.hyperlink_to("Report a problem", "https://github.com/Urepthor/wristless/issues");
         ui.add_space(8.0);
         ui.horizontal(|ui| {
@@ -495,6 +507,46 @@ impl SettingsApp {
             }
         });
         ui.label(RichText::new(format!("Settings file: {}", self.paths.settings.display())).weak());
+    }
+}
+
+impl SettingsApp {
+    fn updates_ui(&mut self, ui: &mut egui::Ui) {
+        use crate::update::Status;
+        ui.checkbox(&mut self.cfg.check_for_updates, "Check for updates automatically")
+            .on_hover_text("About once a day Wristless asks GitHub which version is the newest. Nothing about you is sent. New versions show up in the right-click menu, never as a popup.");
+        let result = self.update_check.as_ref().map(|r| r.lock().map(|g| g.clone()).unwrap_or(None));
+        ui.horizontal_wrapped(|ui| {
+            let checking = matches!(result, Some(None));
+            if ui.add_enabled(!checking && !self.update_requested, egui::Button::new("Check now")).clicked() {
+                let slot = std::sync::Arc::new(std::sync::Mutex::new(None));
+                self.update_check = Some(slot.clone());
+                let ctx = ui.ctx().clone();
+                std::thread::spawn(move || {
+                    let r = crate::update::check();
+                    if let Ok(mut g) = slot.lock() {
+                        *g = Some(r);
+                    }
+                    ctx.request_repaint();
+                });
+            }
+            match &result {
+                Some(None) => drop(ui.label("Checking…")),
+                Some(Some(Ok(Status::Available(r)))) => {
+                    ui.colored_label(Color32::from_rgb(0x5f, 0xd3, 0x9a), format!("Wristless {} is available.", r.version));
+                    if self.update_requested {
+                        ui.label("Updating… Wristless will restart in a moment.");
+                    } else if ui.button("Update now").clicked() {
+                        let _ = std::fs::write(&self.paths.update_request, "");
+                        self.update_requested = true;
+                    }
+                    ui.hyperlink_to("What's new", &r.page);
+                }
+                Some(Some(Ok(_))) => drop(ui.label("You have the latest version.")),
+                Some(Some(Err(e))) => drop(ui.colored_label(Color32::LIGHT_RED, format!("Couldn't check: {e}"))),
+                None => {}
+            }
+        });
     }
 }
 

@@ -9,6 +9,24 @@ Watch faces can declare the oldest version they work with in `face.toml` (`requi
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-28
+
+### Added
+- **Automatic update checks**: about 30 seconds after starting and then once a day, Wristless asks
+  GitHub which version is the newest. Nothing about you is sent. It **never shows a popup**: when an
+  update is available, an "Update to …" item appears at the top of the right-click and tray menus,
+  with a "What's new" link.
+- **One-click updates**: the Windows installer version installs the update silently and restarts,
+  the portable exe and Linux AppImage replace themselves and restart, and macOS and Linux packages
+  open the download page. Every download is checked against the SHA-256 fingerprint GitHub
+  publishes before it's used. If something goes wrong, the menu says so and offers to try again.
+- Settings → About: turn automatic checks on or off, "Check now", and "Update now".
+- `wristless --check-update`.
+
+### Changed
+- The website's FAQ no longer invites pull requests.
+- The README, website and FAQ now describe the update check, the only time Wristless goes online.
+
 ## [0.2.0] - 2026-11-28
 
 ### Added
@@ -69,6 +87,7 @@ First release.
 - `wristless --check-face` and `--render-face`.
 - Installers: Windows setup and portable exe, macOS universal `.dmg`, Linux AppImage and `.deb`.
 
-[Unreleased]: https://github.com/Urepthor/wristless/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/Urepthor/wristless/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Urepthor/wristless/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Urepthor/wristless/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Urepthor/wristless/releases/tag/v0.1.0

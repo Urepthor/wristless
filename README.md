@@ -27,7 +27,7 @@ Pin it to your desktop or float it on top of everything, pick a watch face, or h
 - **Easy to install:** a 4.5 MB installer on Windows, a normal app on macOS, an AppImage on Linux.
 - **Watch faces are just two small text files**, so you, or any AI chatbot, can make new ones in minutes. Faces can even make decisions: a sun by day and a moon at night, your own phrases for every hour, countdowns to anything.
 - Several clocks at once (for example one per time zone), click-through mode, and it hides automatically during fullscreen games and videos.
-- Free, open source, and private: no account, no telemetry, no internet connection needed.
+- Free, open source, and private: no account and no telemetry. Updates are one click from the menu, and never pop up.
 
 ## Install
 
@@ -67,6 +67,7 @@ To uninstall: **Settings → Apps → Installed apps → Wristless → Uninstall
 - **Options:** right-click a clock (Windows and macOS), or use the tray / menu-bar icon. From there you can switch between *Always on top* and *Pin to desktop*, change the watch face or size, lock it, add more clocks, open Settings, or quit.
 - **Settings window:** double-click the tray icon, choose **Settings…**, or start Wristless a second time. Changes apply instantly.
 - **Click-through** makes clicks pass straight through the clock to whatever is underneath. To undo it, use **Unlock all clocks** in the tray menu.
+- **Updates:** about once a day Wristless checks GitHub for a new version. When there is one, **Update to …** appears at the top of the right-click and tray menus. There are no popups. One click updates and restarts it. You can turn the check off in **Settings → About**.
 - **Lost a clock?** Choose **Bring all clocks back to center** in the tray menu, click the same button in **Settings → Behaviour**, or run `wristless --bring-back`. Every clock moves to the middle of your main display.
 
 <p align="center"><img src="docs/settings.png" width="560" alt="The Settings window"></p>
@@ -160,7 +161,7 @@ Add another `[[clock]]` block for each extra clock. Set the environment variable
 
 **Will it get in the way of games?** No. Wristless never takes keyboard or mouse focus. When a game, video or presentation goes fullscreen (exclusive or borderless) on a screen, floating clocks on that screen hide and pinned clocks there pause, so they use no CPU. Your other screens aren't affected. If you turn hiding off in Settings, floating clocks stay visible but clicks pass straight through them.
 
-**Does it connect to the internet?** No. Wristless makes no network connections at all.
+**Does it connect to the internet?** Only to check for updates: about once a day it asks GitHub which version is the newest. Nothing about you is sent, there are no accounts and no tracking, and you can turn the check off in **Settings → About**. If a new version exists, an "Update to …" item appears in the right-click and tray menus (never a popup); one click downloads it, checks its fingerprint, installs it and restarts Wristless.
 
 **Can a downloaded watch face harm my computer?** Faces are rendered as images. Scripts, web content and remote files are ignored, so a face can't run code.
 

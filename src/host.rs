@@ -15,11 +15,15 @@ use crate::config::{ClockCfg, Config, HourFormat, Mode, Paths, State, mtime};
 use crate::face::{self, Library};
 use crate::platform::{self, Surface};
 use crate::render::Renderer;
-use crate::{clock, menu, tray, util};
+use crate::{clock, menu, tray, update, util};
 
 pub enum UserEvent {
     Menu(MenuEvent),
     Tray(TrayIconEvent),
+    /// Result of a background update check (errors are ignored: we just try again later).
+    UpdateChecked(Result<update::Status, String>),
+    /// Result of a background update install.
+    UpdateInstalled(Result<update::Outcome, String>),
 }
 
 struct Widget {
@@ -60,6 +64,12 @@ struct App {
     tray: tray::Tray,
     started: bool,
     monitors: Vec<[i32; 4]>,
+    proxy: EventLoopProxy<UserEvent>,
+    update: update::Status,
+    update_busy: bool,
+    update_checked: Option<Instant>,
+    install_when_checked: bool,
+    started_at: Instant,
 }
 
 pub fn run() {
@@ -76,7 +86,8 @@ pub fn run() {
     let proxy: EventLoopProxy<UserEvent> = event_loop.create_proxy();
     let p = proxy.clone();
     MenuEvent::set_event_handler(Some(std::sync::Arc::new(move |e| drop(p.send_event(UserEvent::Menu(e))))));
-    TrayIconEvent::set_event_handler(Some(move |e| drop(proxy.send_event(UserEvent::Tray(e)))));
+    let p = proxy.clone();
+    TrayIconEvent::set_event_handler(Some(move |e| drop(p.send_event(UserEvent::Tray(e)))));
 
     let cfg = Config::load(&paths.settings).unwrap_or_else(|e| {
         eprintln!("{e}");
@@ -96,11 +107,18 @@ pub fn run() {
         tray: tray::Tray::new(),
         started: false,
         monitors: Vec::new(),
+        proxy,
+        update: update::Status::Unknown,
+        update_busy: false,
+        update_checked: None,
+        install_when_checked: false,
+        started_at: Instant::now(),
         cfg,
         paths,
     };
     util::apply_autostart(app.cfg.start_with_system);
     platform::register_app();
+    update::clean_up_old_version();
     platform::sync_theme();
     let _ = event_loop.run_app(&mut app);
 }
@@ -189,7 +207,7 @@ impl App {
                 None => self.create_widget(el, &c),
             }
         }
-        self.tray.set_menu(menu::tray_items(&self.cfg, &self.lib));
+        self.tray.set_menu(menu::tray_items(&self.cfg, &self.lib, &self.update));
     }
 
     fn render(&mut self, i: usize) {
@@ -254,6 +272,17 @@ impl App {
                 self.reconcile(el);
             }
         }
+        // Update check: about 30 s after starting, then once a day. "Update now" from Settings too.
+        if self.paths.update_request.exists() {
+            let _ = std::fs::remove_file(&self.paths.update_request);
+            self.check_for_update(true);
+        } else if self.cfg.check_for_updates
+            && !self.update_busy
+            && self.started_at.elapsed() > Duration::from_secs(30)
+            && self.update_checked.is_none_or(|t| t.elapsed() > Duration::from_secs(24 * 3600))
+        {
+            self.check_for_update(false);
+        }
         // "Bring back" requested from Settings or the command line?
         if self.paths.bring_back.exists() {
             let _ = std::fs::remove_file(&self.paths.bring_back);
@@ -266,7 +295,7 @@ impl App {
             self.faces_fp = fp;
             self.lib = Library::load(&self.paths.faces);
             self.widgets.iter_mut().for_each(|w| w.last_svg.clear());
-            self.tray.set_menu(menu::tray_items(&self.cfg, &self.lib));
+            self.tray.set_menu(menu::tray_items(&self.cfg, &self.lib, &self.update));
         }
         // Get out of the way of fullscreen games (exclusive or borderless), videos and presentations.
         let fullscreen = platform::fullscreen_monitor();
@@ -329,6 +358,31 @@ impl App {
         }
     }
 
+    /// Ask GitHub for the latest version in the background. With `then_install`, install it if newer.
+    fn check_for_update(&mut self, then_install: bool) {
+        if self.update_busy {
+            return;
+        }
+        self.update_busy = true;
+        self.update_checked = Some(Instant::now());
+        self.install_when_checked = then_install;
+        let proxy = self.proxy.clone();
+        std::thread::spawn(move || drop(proxy.send_event(UserEvent::UpdateChecked(update::check()))));
+    }
+
+    /// Download and install the available update in the background (or open the download page).
+    fn install_update(&mut self) {
+        let release = match &self.update {
+            update::Status::Available(r) | update::Status::Failed(r, _) => r.clone(),
+            _ => return,
+        };
+        self.update = update::Status::Installing(release.clone());
+        self.update_busy = true;
+        self.tray.set_menu(menu::tray_items(&self.cfg, &self.lib, &self.update));
+        let proxy = self.proxy.clone();
+        std::thread::spawn(move || drop(proxy.send_event(UserEvent::UpdateInstalled(update::install(&release)))));
+    }
+
     /// Move clocks to the middle of the main display (a rescue for clocks that ended up out of reach).
     /// Several clocks are fanned out slightly so they don't hide each other.
     fn bring_to_center(&mut self, el: &ActiveEventLoop, ids: &[String]) {
@@ -362,6 +416,12 @@ impl App {
             ["app", "settings"] => util::open_settings(self.cfg.clocks.first().map(|c| c.id.as_str())),
             ["app", "faces"] => util::open_path(&self.paths.faces.to_string_lossy()),
             ["app", "github"] => util::open_path("https://github.com/Urepthor/wristless"),
+            ["app", "update"] => self.install_update(),
+            ["app", "whatsnew"] => {
+                if let update::Status::Available(r) | update::Status::Failed(r, _) = &self.update {
+                    util::open_path(&r.page);
+                }
+            }
             ["app", "new"] => {
                 let template = self.cfg.clocks.last().cloned().or_else(|| self.state.last_removed.clone());
                 self.cfg.add_clock(template.as_ref());
@@ -446,6 +506,33 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::Menu(e) => self.on_menu(el, &e.id.0),
             UserEvent::Tray(TrayIconEvent::DoubleClick { .. }) => util::open_settings(self.cfg.clocks.first().map(|c| c.id.as_str())),
             UserEvent::Tray(_) => {}
+            UserEvent::UpdateChecked(result) => {
+                self.update_busy = false;
+                let (status, install_now) = match result {
+                    Ok(s) => (s, std::mem::take(&mut self.install_when_checked)),
+                    Err(_) => (self.update.clone(), false), // offline or GitHub unreachable: stay quiet, retry tomorrow
+                };
+                if status != self.update {
+                    self.update = status;
+                    self.tray.set_menu(menu::tray_items(&self.cfg, &self.lib, &self.update));
+                }
+                if install_now {
+                    self.install_update();
+                }
+            }
+            UserEvent::UpdateInstalled(result) => {
+                let release = match &self.update {
+                    update::Status::Installing(r) => r.clone(),
+                    _ => return,
+                };
+                match result {
+                    Ok(update::Outcome::Restarting) => el.exit(), // the new version is starting
+                    Ok(update::Outcome::OpenedPage) => self.update = update::Status::Available(release),
+                    Err(e) => self.update = update::Status::Failed(release, e),
+                }
+                self.update_busy = false;
+                self.tray.set_menu(menu::tray_items(&self.cfg, &self.lib, &self.update));
+            }
         }
     }
 
@@ -457,7 +544,7 @@ impl ApplicationHandler<UserEvent> for App {
                 let _ = self.widgets[i].window.drag_window();
             }
             WindowEvent::MouseInput { state: ElementState::Released, button: MouseButton::Right, .. } => {
-                let m = menu::build(&menu::clock_items(&c, &self.lib));
+                let m = menu::build(&menu::clock_items(&c, &self.lib, Some(&self.update)));
                 platform::show_context_menu(&self.widgets[i].window, &m);
             }
             WindowEvent::Moved(p) => {

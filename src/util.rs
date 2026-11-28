@@ -44,3 +44,13 @@ pub fn apply_autostart(enabled: bool) {
         let _ = al.disable();
     }
 }
+
+/// The running clock's single-instance lock (see main.rs).
+pub static CLOCK_LOCK: std::sync::Mutex<Option<std::fs::File>> = std::sync::Mutex::new(None);
+
+/// Let go of the single-instance lock, so a freshly installed version can start while this one exits.
+pub fn release_clock_lock() {
+    if let Ok(mut lock) = CLOCK_LOCK.lock() {
+        lock.take();
+    }
+}

@@ -13,6 +13,7 @@ mod render;
 mod settings_ui;
 mod template;
 mod tray;
+mod update;
 mod util;
 
 use std::fs::File;
@@ -32,6 +33,7 @@ Usage:
   wristless --render-face <FACE> <OUT.png> [--time HH:MM:SS] [--date YYYY-MM-DD] [--scale N]
                                      Render a face to a PNG image (great for AI previews)
   wristless --bring-back             Move all clocks to the center of the main display
+  wristless --check-update           Check whether a newer version of Wristless is available
   wristless --reference              List every placeholder and function faces can use
   wristless --faces-dir              Print the folder where your watch faces live
   wristless --version
@@ -48,7 +50,16 @@ fn main() -> ExitCode {
         platform::attach_console();
     }
     match args.first().map(String::as_str) {
-        None => run_clock(),
+        None => run_clock(std::env::var_os("WRISTLESS_AFTER_UPDATE").is_some()),
+        Some("--check-update") => {
+            println!("This is Wristless {}.", update::current_version());
+            match update::check() {
+                Ok(update::Status::Available(r)) => println!("Wristless {} is available: {}", r.version, r.page),
+                Ok(_) => println!("You have the latest version."),
+                Err(e) => println!("Couldn't check for updates: {e}"),
+            }
+            ExitCode::SUCCESS
+        }
         Some("--settings") => {
             let paths = Paths::get();
             let Some(_lock) = single_instance(&paths.dir.join(".settings.lock")) else { return ExitCode::SUCCESS };
@@ -97,10 +108,24 @@ fn main() -> ExitCode {
     }
 }
 
-fn run_clock() -> ExitCode {
+fn run_clock(after_update: bool) -> ExitCode {
     let paths = Paths::get();
-    match single_instance(&paths.dir.join(".clock.lock")) {
-        Some(_lock) => host::run(),
+    let lock_path = paths.dir.join(".clock.lock");
+    let mut lock = single_instance(&lock_path);
+    // Right after an update the previous version may still be closing: give it a few seconds.
+    for _ in 0..50 {
+        if lock.is_some() || !after_update {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        lock = single_instance(&lock_path);
+    }
+    match lock {
+        Some(file) => {
+            // Kept in a global so an update can hand it over to the new version before exiting.
+            *util::CLOCK_LOCK.lock().unwrap_or_else(|e| e.into_inner()) = Some(file);
+            host::run()
+        }
         // Already running: opening the app again shows Settings instead of a second clock.
         None => util::open_settings(None),
     }

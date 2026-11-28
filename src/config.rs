@@ -88,13 +88,15 @@ fn default_hour_format() -> HourFormat {
 pub struct Config {
     pub start_with_system: bool,
     pub hide_when_fullscreen: bool,
+    /// Ask GitHub about once a day whether a newer version exists (shown only in the menus).
+    pub check_for_updates: bool,
     #[serde(rename = "clock")]
     pub clocks: Vec<ClockCfg>,
 }
 
 impl Default for Config {
     fn default() -> Self {
-        Config { start_with_system: true, hide_when_fullscreen: true, clocks: vec![ClockCfg::default()] }
+        Config { start_with_system: true, hide_when_fullscreen: true, check_for_updates: true, clocks: vec![ClockCfg::default()] }
     }
 }
 
@@ -184,6 +186,8 @@ pub struct Paths {
     pub faces: PathBuf,
     /// Dropped by Settings or `--bring-back`; the running clock moves every clock to the center and deletes it.
     pub bring_back: PathBuf,
+    /// Dropped by Settings ("Update now"); the running clock checks for and installs the update.
+    pub update_request: PathBuf,
 }
 
 impl Paths {
@@ -198,6 +202,7 @@ impl Paths {
             state: dir.join("state.toml"),
             faces: dir.join("faces"),
             bring_back: dir.join("bring-back.request"),
+            update_request: dir.join("update.request"),
             dir,
         }
     }

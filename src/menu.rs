@@ -5,6 +5,7 @@ use tray_icon::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu
 
 use crate::config::{ClockCfg, Config, Mode};
 use crate::face::Library;
+use crate::update::{self, Status};
 
 #[derive(Debug, Clone)]
 pub enum Item {
@@ -25,13 +26,35 @@ fn check(id: impl Into<String>, label: impl Into<String>, on: bool) -> Item {
 
 pub const SIZES: &[(u32, &str)] = &[(50, "Tiny"), (75, "Small"), (100, "Normal"), (125, "Large"), (150, "Larger"), (200, "Huge")];
 
-/// The menu for one clock (right-click on it, or its submenu in the tray).
-pub fn clock_items(c: &ClockCfg, lib: &Library) -> Vec<Item> {
+/// Update news, shown at the top of the menus (never as a popup). Empty when there's nothing to say.
+pub fn update_items(status: &Status) -> Vec<Item> {
+    let manual = update::kind() == update::Kind::Manual;
+    match status {
+        Status::Available(r) => vec![
+            act(
+                "app:update",
+                if manual { format!("⬆ Download Wristless {}…", r.version) } else { format!("⬆ Update to Wristless {}", r.version) },
+            ),
+            act("app:whatsnew", format!("What's new in {}…", r.version)),
+            Item::Sep,
+        ],
+        Status::Installing(r) => vec![Item::Label(format!("Updating to {}… Wristless will restart", r.version)), Item::Sep],
+        Status::Failed(r, err) => {
+            let short: String = err.chars().take(70).collect();
+            vec![act("app:update", format!("⬆ Update to {} didn't work, try again", r.version)), Item::Label(short), Item::Sep]
+        }
+        Status::Unknown | Status::UpToDate => vec![],
+    }
+}
+
+/// The menu for one clock: right-click on it (with `update` news on top), or its submenu in the tray.
+pub fn clock_items(c: &ClockCfg, lib: &Library, update: Option<&Status>) -> Vec<Item> {
     let id = &c.id;
     let faces = lib.faces.iter().map(|f| check(format!("clk:{id}:face:{}", f.id), f.name.clone(), f.id == c.face)).collect();
     let pct = (c.scale * 100.0).round() as u32;
     let sizes = SIZES.iter().map(|(p, n)| check(format!("clk:{id}:size:{p}"), format!("{n} ({p}%)"), *p == pct)).collect();
-    vec![
+    let mut items = update.map(update_items).unwrap_or_default();
+    items.extend([
         check(format!("clk:{id}:top"), "Always on top", c.mode == Mode::Floating),
         check(format!("clk:{id}:desk"), "Pin to desktop", c.mode == Mode::Desktop),
         check(format!("clk:{id}:lock"), "Lock position", c.locked),
@@ -49,14 +72,16 @@ pub fn clock_items(c: &ClockCfg, lib: &Library) -> Vec<Item> {
         act(format!("clk:{id}:remove"), "Remove this clock"),
         Item::Sep,
         act("app:quit", "Quit Wristless"),
-    ]
+    ]);
+    items
 }
 
-pub fn tray_items(cfg: &Config, lib: &Library) -> Vec<Item> {
+pub fn tray_items(cfg: &Config, lib: &Library, update: &Status) -> Vec<Item> {
     let mut items = vec![Item::Label(format!("Wristless {}", env!("CARGO_PKG_VERSION"))), Item::Sep];
+    items.extend(update_items(update));
     for (i, c) in cfg.clocks.iter().enumerate() {
         let name = if c.label.is_empty() { format!("Clock {}", i + 1) } else { c.label.clone() };
-        items.push(Item::Sub(format!("{name} · {}", lib.get(&c.face).name), clock_items(c, lib)));
+        items.push(Item::Sub(format!("{name} · {}", lib.get(&c.face).name), clock_items(c, lib, None)));
     }
     if !cfg.clocks.is_empty() {
         items.push(act("app:center", "Bring all clocks back to center"));
