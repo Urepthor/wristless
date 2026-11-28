@@ -1,0 +1,7 @@
+name = "Segment"
+author = "Wristless"
+description = "A glowing 7-segment LED clock, like an old alarm clock."
+
+[vars]
+bg = { type = "color", default = "#0c0c0e", label = "Background" }
+led = { type = "color", default = "#ff2d2d", label = "LEDs" }

@@ -1,0 +1,8 @@
+name = "Weekend"
+author = "Wristless"
+description = "The only countdown that matters: how long until the weekend."
+
+[vars]
+top = { type = "color", default = "#ff7a59", label = "Gradient top" }
+bottom = { type = "color", default = "#a24bd6", label = "Gradient bottom" }
+fg = { type = "color", default = "#ffffff", label = "Text" }

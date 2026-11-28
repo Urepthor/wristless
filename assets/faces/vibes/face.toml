@@ -1,0 +1,7 @@
+name = "Vibes"
+author = "Wristless"
+description = "A sticky note that tells you what time it *feels* like. Coffee o'clock, food coma, go to sleep."
+
+[vars]
+paper = { type = "color", default = "#ffe873", label = "Note" }
+ink = { type = "color", default = "#2b2b3a", label = "Ink" }

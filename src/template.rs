@@ -1,7 +1,7 @@
 //! The tiny `{placeholder}` language used by watch faces.
 //!
-//! Syntax: `{name}`, optionally followed by `|upper` or `|lower`, and/or `*number`
-//! (multiplies a numeric value). Anything that doesn't match is left untouched,
+//! Syntax: `{name}`, optionally followed by a modifier (`|upper`, `|lower`, `|seg_a`..`|seg_g`,
+//! `|bit0`..`|bit3`) and/or `*number` (multiplies a numeric value, after the modifier). Anything that doesn't match is left untouched,
 //! so CSS blocks and other braces in an SVG are safe.
 
 use std::collections::BTreeSet;
@@ -17,6 +17,10 @@ enum Case {
     Keep,
     Upper,
     Lower,
+    /// 1 if this 7-segment segment (0 = a .. 6 = g) is lit for the digit, else 0.
+    Seg(u8),
+    /// Bit n (0 = least significant) of the number.
+    Bit(u8),
 }
 
 #[derive(Debug, Clone)]
@@ -72,13 +76,15 @@ impl Template {
                 Seg::Tok { name, case, mul, raw } => match lookup(name) {
                     None => out.push_str(raw),
                     Some(mut v) => {
-                        if let Some(m) = mul {
-                            v = fmt_num(v.trim().parse::<f64>().unwrap_or(0.0) * m);
-                        }
                         match case {
                             Case::Upper => v = v.to_uppercase(),
                             Case::Lower => v = v.to_lowercase(),
+                            Case::Seg(s) => v = segment_lit(&v, *s).to_string(),
+                            Case::Bit(b) => v = (v.trim().parse::<u64>().unwrap_or(0) >> b & 1).to_string(),
                             Case::Keep => {}
+                        }
+                        if let Some(m) = mul {
+                            v = fmt_num(v.trim().parse::<f64>().unwrap_or(0.0) * m);
                         }
                         escape_into(&v, out);
                     }
@@ -96,11 +102,25 @@ fn parse_token(s: &str) -> Option<(String, Case, Option<f64>)> {
     let (name, case) = match s.split_once('|') {
         Some((n, "upper")) => (n, Case::Upper),
         Some((n, "lower")) => (n, Case::Lower),
-        Some(_) => return None,
+        Some((n, m)) => match (m.strip_prefix("seg_"), m.strip_prefix("bit")) {
+            (Some(s), _) if s.len() == 1 && ("a"..="g").contains(&s) => (n, Case::Seg(s.as_bytes()[0] - b'a')),
+            (_, Some(b)) => (n, Case::Bit(b.parse::<u8>().ok().filter(|b| *b < 32)?)),
+            _ => return None,
+        },
         None => (s, Case::Keep),
     };
     let valid = !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_');
     valid.then(|| (name.to_string(), case, mul))
+}
+
+/// Classic 7-segment layout: a = top, b = top right, c = bottom right, d = bottom, e = bottom left,
+/// f = top left, g = middle. Anything that isn't a digit is blank.
+fn segment_lit(v: &str, segment: u8) -> u8 {
+    const DIGITS: [u8; 10] = [0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f];
+    match v.trim().chars().next().and_then(|c| c.to_digit(10)) {
+        Some(d) => DIGITS[d as usize] >> segment & 1,
+        None => 0,
+    }
 }
 
 pub fn fmt_num(v: f64) -> String {
@@ -151,6 +171,33 @@ mod tests {
     #[test]
     fn leaves_unknown_and_css_alone() {
         assert_eq!(run("{nope} .c{fill:red} {} {a|weird}"), "{nope} .c{fill:red} {} {a|weird}");
+    }
+
+    #[test]
+    fn segments_and_bits() {
+        let t = Template::parse(
+            "{d|seg_a}{d|seg_b}{d|seg_c}{d|seg_d}{d|seg_e}{d|seg_f}{d|seg_g} {n|bit0}{n|bit1}{n|bit2}{n|bit3} {d|seg_g*0.5}",
+        );
+        let mut out = String::new();
+        t.render(
+            |k| match k {
+                "d" => Some("7".into()),
+                "n" => Some("5".into()),
+                _ => None,
+            },
+            &mut out,
+        );
+        assert_eq!(out, "1110000 1010 0");
+        t.render(
+            |k| match k {
+                "d" => Some("8".into()),
+                "n" => Some("10".into()),
+                _ => None,
+            },
+            &mut out,
+        );
+        assert_eq!(out, "1111111 0101 0.5");
+        assert!(Template::parse("{d|seg_z}").names().is_empty());
     }
 
     #[test]

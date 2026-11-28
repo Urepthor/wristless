@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="190" viewBox="0 0 360 190">
+  <defs>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+    <linearGradient id="curl" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#000000" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.12"/>
+    </linearGradient>
+  </defs>
+  <g transform="rotate(-2 180 95)">
+    <path d="M18 14 H342 V160 Q330 176 300 176 H18 Z" fill="{paper}" filter="url(#shadow)"/>
+    <path d="M342 150 Q330 176 300 176 L342 160 Z" fill="url(#curl)"/>
+    <rect x="140" y="6" width="80" height="18" fill="#ffffff" fill-opacity="0.45" transform="rotate(3 180 15)"/>
+    <g font-family="Segoe Print, Comic Sans MS, Chalkboard SE, Comic Neue, cursive" fill="{ink}">
+      <text x="34" y="62" font-size="15" fill-opacity="0.6">{time} · {weekday}</text>
+      <text x="34" y="116" font-size="25" font-weight="700">{vibe}</text>
+    </g>
+    <path d="M34 134 Q120 126 220 132" fill="none" stroke="{ink}" stroke-opacity="0.35" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>

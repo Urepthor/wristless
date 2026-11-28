@@ -1,0 +1,7 @@
+name = "Solar"
+author = "Wristless"
+description = "The solar system as it is right now: every planet in its real position around the Sun, plus the Moon and its phase. (Distances not to scale.)"
+
+[vars]
+space = { type = "color", default = "#05070f", label = "Space" }
+fg = { type = "color", default = "#ffffff", label = "Text & orbits" }

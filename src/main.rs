@@ -1,6 +1,7 @@
 #![cfg_attr(not(test), windows_subsystem = "windows")]
 //! Wristless: a tiny desktop clock with AI-friendly watch faces.
 
+mod astro;
 mod clock;
 mod config;
 mod face;
@@ -27,7 +28,7 @@ Usage:
   wristless                          Start the clock (or open Settings if it is already running)
   wristless --settings [CLOCK [TAB]] Open Settings (TAB: clock, appearance, face, behaviour, about)
   wristless --check-face <FACE>      Check a watch face for problems
-  wristless --render-face <FACE> <OUT.png> [--time HH:MM:SS] [--scale N]
+  wristless --render-face <FACE> <OUT.png> [--time HH:MM:SS] [--date YYYY-MM-DD] [--scale N]
                                      Render a face to a PNG image (great for AI previews)
   wristless --bring-back             Move all clocks to the center of the main display
   wristless --faces-dir              Print the folder where your watch faces live
@@ -166,7 +167,7 @@ fn is_color(s: &str) -> bool {
 
 fn render_face(args: &[String]) -> ExitCode {
     let (Some(face_arg), Some(out)) = (args.first(), args.get(1)) else {
-        eprintln!("usage: wristless --render-face <FACE> <OUT.png> [--time HH:MM:SS] [--scale N]");
+        eprintln!("usage: wristless --render-face <FACE> <OUT.png> [--time HH:MM:SS] [--date YYYY-MM-DD] [--scale N]");
         return ExitCode::FAILURE;
     };
     let opt = |name: &str| args.iter().position(|a| a == name).and_then(|i| args.get(i + 1));
@@ -178,6 +179,15 @@ fn render_face(args: &[String]) -> ExitCode {
         }
     };
     let mut now = clock::now_in("");
+    if let Some(d) = opt("--date") {
+        match d.parse::<jiff::civil::Date>() {
+            Ok(date) => now = now.with().date(date).build().unwrap_or(now),
+            Err(e) => {
+                eprintln!("ERROR: --date {d}: {e}");
+                return ExitCode::FAILURE;
+            }
+        }
+    }
     if let Some(t) = opt("--time") {
         match t.parse::<jiff::civil::Time>() {
             Ok(time) => now = now.with().time(time).build().unwrap_or(now),

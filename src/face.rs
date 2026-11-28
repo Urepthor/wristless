@@ -16,7 +16,9 @@ macro_rules! builtin {
 }
 
 /// (id, face.toml, face.svg)
-pub const BUILTIN: &[(&str, &str, &str)] = builtin!("pill", "mono", "classic", "rings", "flip", "words", "terminal");
+pub const BUILTIN: &[(&str, &str, &str)] = builtin!(
+    "pill", "mono", "classic", "rings", "flip", "words", "terminal", "segment", "binary", "solar", "progress", "vibes", "weekend", "melty"
+);
 
 pub const FACES_MD: &str = include_str!("../assets/FACES.md");
 pub const HOWTO_MD: &str = include_str!("../assets/HOW-TO-MAKE-FACES.md");

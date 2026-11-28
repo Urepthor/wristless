@@ -138,6 +138,10 @@ You've made a watch face. 🎉
 | `{H1}{H2}:{M1}{M2}` | `1` `4` : `3` `2` | Single digits, e.g. for flip-clock cards. |
 | `{words_rel}` `{words_hour}` | `twenty past` `two` | Time in words. |
 | `{blink}` | `1`, `0`, `1`… | Alternates every second, e.g. `opacity="{blink}"` for a blinking colon. |
+| `{year_pct}` `{week_frac}` | `90` `0.77` | How much of the year / week is done (also day, month). |
+| `{weekend_in}` | `in 2d 6h 12m` | Countdown to the weekend. |
+| `{vibe}` | `Coffee o'clock` | A funny phrase for the time of day. |
+| `{moon_phase}` | `Waxing gibbous` | Today's moon phase. |
 
 Change a value's case with `{month|upper}` or `{weekday|lower}`.
 
@@ -171,6 +175,8 @@ For a dial centred at (110, 110):
 
 `rotate(angle cx cy)` turns everything inside the `<g>` group by `angle` degrees around the point (cx, cy). The hour and minute hands creep forward smoothly, a tiny bit every second, just like a real watch.
 
+**No second hand?** Use `{hour_deg_m}` and `{min_deg_m}` instead. The hands then move once a minute, and the clock only redraws once a minute, which uses even less power.
+
 **Tick marks:** draw one tick at 12 o'clock with an `id`, then reuse it rotated:
 
 ```svg
@@ -182,6 +188,26 @@ For a dial centred at (110, 110):
 ```
 
 ---
+
+## 5b. Fun extras: 7-segment digits, binary and planets
+
+**7-segment digits** (like an alarm clock): draw the seven segments of one digit, then switch each on or off with `{H1|seg_a}` … `{H1|seg_g}`, which give 1 (lit) or 0. The segments are a = top, b = top right, c = bottom right, d = bottom, e = bottom left, f = top left, g = middle:
+
+```svg
+<polygon points="9,0 31,0 35,4 31,8 9,8 5,4" fill="red" fill-opacity="{H1|seg_a}"/>
+```
+
+**Binary clocks:** `{S2|bit0}` … `{S2|bit3}` give the 1, 2, 4 and 8 bits of a digit (1 or 0).
+
+**The real solar system:** `{earth_deg}`, `{mars_deg}` and so on give each planet's real position around the Sun. Draw the planet to the right of the Sun, then rotate it (`*-1` makes it turn counter-clockwise, the way planets orbit):
+
+```svg
+<g transform="rotate({mars_deg*-1} 170 170)"><circle cx="238" cy="170" r="3" fill="#e0603a"/></g>
+```
+
+The built-in **Segment**, **Binary** and **Solar** faces are complete examples; use **Make an editable copy** to take them apart.
+
+**Keep it light:** blur and shadow effects are the slowest things to draw. Use them in faces that update once a minute, not in faces that show seconds.
 
 ## 6. Progress rings and bars
 

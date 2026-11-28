@@ -48,3 +48,13 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+
+# The renderer's pixel loops are the only hot code: optimize them for speed, everything else for size.
+[profile.release.package.tiny-skia]
+opt-level = 3
+[profile.release.package.tiny-skia-path]
+opt-level = 3
+[profile.release.package.resvg]
+opt-level = 3
+[profile.release.package.usvg]
+opt-level = 3

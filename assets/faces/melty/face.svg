@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="280" height="190" viewBox="0 54 280 190">
+  <defs>
+    <!-- The melt: a gentle turbulence pattern pushes the pixels around. -->
+    <filter id="melt" x="-10%" y="-10%" width="120%" height="125%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012 0.03" numOctaves="2" seed="7" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="26" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <clipPath id="dial-shape">
+      <path id="dial-path" d="M48,104 C48,72 232,72 232,104 L232,122 C232,160 214,186 196,192 C192,206 196,226 188,232 C182,238 174,232 176,220
+               C178,204 170,196 158,198 C150,200 146,214 140,216 C134,218 130,206 124,200 C112,192 100,200 98,212 C96,226 86,232 80,224
+               C76,216 84,198 80,188 C64,176 48,156 48,122 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- the table -->
+  <path d="M0,88 H280 V122 H0 Z" fill="{table}"/>
+  <path d="M0,88 H280 V122 H0 Z" fill="#ffffff" fill-opacity="0.14"/>
+  <path d="M0,122 H280 V166 H0 Z" fill="{table}"/>
+  <path d="M0,166 H280 V171 H0 Z" fill="#000000" fill-opacity="0.25"/>
+  <ellipse cx="140" cy="182" rx="80" ry="12" fill="#000000" fill-opacity="0.12"/>
+
+  <g filter="url(#melt)">
+    <g clip-path="url(#dial-shape)">
+      <path d="M48,104 C48,72 232,72 232,104 L232,122 C232,160 214,186 196,192 C192,206 196,226 188,232 C182,238 174,232 176,220
+               C178,204 170,196 158,198 C150,200 146,214 140,216 C134,218 130,206 124,200 C112,192 100,200 98,212 C96,226 86,232 80,224
+               C76,216 84,198 80,188 C64,176 48,156 48,122 Z" fill="{dial}"/>
+      <!-- a shadow where the clock folds over the edge -->
+      <rect x="40" y="118" width="200" height="10" fill="#000000" fill-opacity="0.12"/>
+      <g transform="translate(140 136) scale(1 1.12)">
+        <g fill="{ink}">
+          <rect x="-1.5" y="-62" width="3" height="10"/>
+          <rect x="-1.5" y="-62" width="3" height="10" transform="rotate(30)"/>
+          <rect x="-1.5" y="-62" width="3" height="10" transform="rotate(60)"/>
+          <rect x="-1.5" y="-62" width="3" height="10" transform="rotate(90)"/>
+          <rect x="-1.5" y="-62" width="3" height="10" transform="rotate(120)"/>
+          <rect x="-1.5" y="-62" width="3" height="10" transform="rotate(150)"/>
+          <rect x="-1.5" y="-62" width="3" height="10" transform="rotate(180)"/>
+          <rect x="-1.5" y="-62" width="3" height="10" transform="rotate(210)"/>
+          <rect x="-1.5" y="-62" width="3" height="10" transform="rotate(240)"/>
+          <rect x="-1.5" y="-62" width="3" height="10" transform="rotate(270)"/>
+          <rect x="-1.5" y="-62" width="3" height="10" transform="rotate(300)"/>
+          <rect x="-1.5" y="-62" width="3" height="10" transform="rotate(330)"/>
+        </g>
+        <g font-family="Georgia, Times New Roman, serif" font-size="15" fill="{ink}" text-anchor="middle">
+          <text y="-38">12</text><text x="42" y="5">3</text><text y="50">6</text><text x="-42" y="5">9</text>
+        </g>
+        <g transform="rotate({hour_deg_m})"><rect x="-3" y="-30" width="6" height="34" rx="3" fill="{ink}"/></g>
+        <g transform="rotate({min_deg_m})"><rect x="-2" y="-48" width="4" height="52" rx="2" fill="{ink}"/></g>
+        <circle r="4" fill="{ink}"/>
+      </g>
+    </g>
+  </g>
+</svg>

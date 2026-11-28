@@ -1,0 +1,8 @@
+name = "Melty"
+author = "Wristless"
+description = "Time is melting. A droopy, surrealist clock draped over the edge of a table."
+
+[vars]
+dial = { type = "color", default = "#f1e6c8", label = "Dial" }
+ink = { type = "color", default = "#3a2a1a", label = "Hands" }
+table = { type = "color", default = "#7a4a2a", label = "Table" }

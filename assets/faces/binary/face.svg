@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="220" viewBox="0 0 300 220">
+  <!-- Columns: hours, minutes, seconds (two digits each). Rows from the top: 8, 4, 2, 1.
+       {M2|bit2} is 1 when the "4" bit of the second minute digit is set. -->
+  <rect width="300" height="220" rx="20" fill="{bg}" fill-opacity="{bg_opacity}"/>
+  <g font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10" fill="{fg}" fill-opacity="0.35" text-anchor="end">
+    <text x="26" y="44">8</text><text x="26" y="80">4</text><text x="26" y="116">2</text><text x="26" y="152">1</text>
+  </g>
+  <!-- unlit dots -->
+  <g fill="{fg}" fill-opacity="0.08">
+    <circle cx="50" cy="112" r="12"/><circle cx="50" cy="148" r="12"/>
+    <circle cx="90" cy="40" r="12"/><circle cx="90" cy="76" r="12"/><circle cx="90" cy="112" r="12"/><circle cx="90" cy="148" r="12"/>
+    <circle cx="140" cy="76" r="12"/><circle cx="140" cy="112" r="12"/><circle cx="140" cy="148" r="12"/>
+    <circle cx="180" cy="40" r="12"/><circle cx="180" cy="76" r="12"/><circle cx="180" cy="112" r="12"/><circle cx="180" cy="148" r="12"/>
+    <circle cx="230" cy="76" r="12"/><circle cx="230" cy="112" r="12"/><circle cx="230" cy="148" r="12"/>
+    <circle cx="270" cy="40" r="12"/><circle cx="270" cy="76" r="12"/><circle cx="270" cy="112" r="12"/><circle cx="270" cy="148" r="12"/>
+  </g>
+  <!-- lit dots -->
+  <g fill="{on}">
+    <circle cx="50" cy="112" r="12" fill-opacity="{H1|bit1}"/><circle cx="50" cy="148" r="12" fill-opacity="{H1|bit0}"/>
+    <circle cx="90" cy="40" r="12" fill-opacity="{H2|bit3}"/><circle cx="90" cy="76" r="12" fill-opacity="{H2|bit2}"/>
+    <circle cx="90" cy="112" r="12" fill-opacity="{H2|bit1}"/><circle cx="90" cy="148" r="12" fill-opacity="{H2|bit0}"/>
+    <circle cx="140" cy="76" r="12" fill-opacity="{M1|bit2}"/><circle cx="140" cy="112" r="12" fill-opacity="{M1|bit1}"/>
+    <circle cx="140" cy="148" r="12" fill-opacity="{M1|bit0}"/>
+    <circle cx="180" cy="40" r="12" fill-opacity="{M2|bit3}"/><circle cx="180" cy="76" r="12" fill-opacity="{M2|bit2}"/>
+    <circle cx="180" cy="112" r="12" fill-opacity="{M2|bit1}"/><circle cx="180" cy="148" r="12" fill-opacity="{M2|bit0}"/>
+    <circle cx="230" cy="76" r="12" fill-opacity="{S1|bit2}"/><circle cx="230" cy="112" r="12" fill-opacity="{S1|bit1}"/>
+    <circle cx="230" cy="148" r="12" fill-opacity="{S1|bit0}"/>
+    <circle cx="270" cy="40" r="12" fill-opacity="{S2|bit3}"/><circle cx="270" cy="76" r="12" fill-opacity="{S2|bit2}"/>
+    <circle cx="270" cy="112" r="12" fill-opacity="{S2|bit1}"/><circle cx="270" cy="148" r="12" fill-opacity="{S2|bit0}"/>
+  </g>
+  <!-- the answer, for the rest of us -->
+  <g font-family="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace" font-size="15" fill="{fg}" fill-opacity="0.6" text-anchor="middle">
+    <text x="50" y="190">{H1}</text><text x="90" y="190">{H2}</text>
+    <text x="140" y="190">{M1}</text><text x="180" y="190">{M2}</text>
+    <text x="230" y="190">{S1}</text><text x="270" y="190">{S2}</text>
+  </g>
+</svg>

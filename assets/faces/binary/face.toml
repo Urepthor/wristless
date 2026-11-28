@@ -1,0 +1,8 @@
+name = "Binary"
+author = "Wristless"
+description = "A binary clock: each column is one digit, read the lit dots as 8-4-2-1."
+
+[vars]
+bg = { type = "color", default = "#0b1016", label = "Background" }
+on = { type = "color", default = "#3ee6c4", label = "Lit dots" }
+fg = { type = "color", default = "#ffffff", label = "Labels" }

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="210" viewBox="0 0 340 210">
+  <rect width="340" height="210" rx="20" fill="{bg}" fill-opacity="{bg_opacity}"/>
+  <text x="24" y="40" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="600" fill="{fg}">{time}</text>
+  <text x="316" y="40" text-anchor="end" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="{fg}" fill-opacity="0.5">{weekday}, {day} {month}</text>
+
+  <g font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="{fg}">
+    <text x="24" y="74" fill-opacity="0.75">Today</text>
+    <text x="316" y="74" text-anchor="end" font-weight="600">{day_pct}%</text>
+    <text x="24" y="110" fill-opacity="0.75">This week</text>
+    <text x="316" y="110" text-anchor="end" font-weight="600">{week_pct}%</text>
+    <text x="24" y="146" fill-opacity="0.75">{month}</text>
+    <text x="316" y="146" text-anchor="end" font-weight="600">{month_pct}%</text>
+    <text x="24" y="182" fill-opacity="0.75">{yyyy}</text>
+    <text x="316" y="182" text-anchor="end" font-weight="600">{year_pct}%</text>
+  </g>
+  <g fill="{fg}" fill-opacity="0.1">
+    <rect x="24" y="81" width="292" height="7" rx="3.5"/>
+    <rect x="24" y="117" width="292" height="7" rx="3.5"/>
+    <rect x="24" y="153" width="292" height="7" rx="3.5"/>
+    <rect x="24" y="189" width="292" height="7" rx="3.5"/>
+  </g>
+  <g fill="{accent}">
+    <rect x="24" y="81" width="{day_frac*292}" height="7" rx="3.5"/>
+    <rect x="24" y="117" width="{week_frac*292}" height="7" rx="3.5"/>
+    <rect x="24" y="153" width="{month_frac*292}" height="7" rx="3.5"/>
+    <rect x="24" y="189" width="{year_frac*292}" height="7" rx="3.5"/>
+  </g>
+</svg>

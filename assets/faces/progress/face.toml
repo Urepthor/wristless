@@ -1,0 +1,8 @@
+name = "Progress"
+author = "Wristless"
+description = "How much of today, this week, this month and this year is already gone. Motivating. Or terrifying."
+
+[vars]
+bg = { type = "color", default = "#101318", label = "Background" }
+fg = { type = "color", default = "#ffffff", label = "Text" }
+accent = { type = "color", default = "#7aa2ff", label = "Bars" }

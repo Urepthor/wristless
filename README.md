@@ -75,9 +75,11 @@ To uninstall: **Settings → Apps → Installed apps → Wristless → Uninstall
 |:-:|:-:|:-:|
 | <img src="docs/faces/pill.png" height="44"><br>**Pill** | <img src="docs/faces/mono.png" height="110"><br>**Mono** | <img src="docs/faces/classic.png" height="130"><br>**Classic** |
 | <img src="docs/faces/rings.png" height="130"><br>**Rings** | <img src="docs/faces/flip.png" height="110"><br>**Flip** | <img src="docs/faces/words.png" height="110"><br>**Words** |
-| <img src="docs/faces/terminal.png" height="90"><br>**Terminal** | | |
+| <img src="docs/faces/terminal.png" height="90"><br>**Terminal** | <img src="docs/faces/segment.png" height="90"><br>**Segment**: 7-segment LEDs | <img src="docs/faces/binary.png" height="130"><br>**Binary** |
+| <img src="docs/faces/solar.png" height="200"><br>**Solar**: the planets where they really are right now | <img src="docs/faces/progress.png" height="130"><br>**Progress**: how much of the day, week, month and year is gone | <img src="docs/faces/melty.png" height="130"><br>**Melty**: time is melting |
+| <img src="docs/faces/vibes.png" height="120"><br>**Vibes**: "Coffee o'clock", "Food coma"… | <img src="docs/faces/weekend.png" height="110"><br>**Weekend**: the only countdown that matters | |
 
-Every face can be recoloured in **Settings → Appearance**.
+Every face can be recoloured in **Settings → Appearance**. The Solar face calculates the real positions of the planets and the Moon on your computer, using NASA JPL's orbital elements; it's accurate to about a degree, with no internet needed.
 
 ## Make your own watch face
 

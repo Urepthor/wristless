@@ -53,15 +53,25 @@ Write `{name}` anywhere in the file (inside text, or in attribute values) and Wr
 | `{yyyy}` `{yy}` | `2026` `26` | year |
 | `{week}` `{doy}` | `48` `332` | ISO week, day of year |
 | `{tz}` `{label}` | `CET` `Tokyo` | time zone abbreviation, the clock's label |
-| `{hour_deg}` `{min_deg}` `{sec_deg}` | `122.5` | analog hand angles in degrees (0 = 12 o'clock) |
+| `{hour_deg}` `{min_deg}` `{sec_deg}` | `122.5` | analog hand angles in degrees (0 = 12 o'clock); hour and minute creep forward every second |
+| `{hour_deg_m}` `{min_deg_m}` | `122.5` `30` | hand angles that move only once a minute: use these in faces **without** a second hand, so they redraw once a minute instead of every second |
 | `{hour_frac}` `{min_frac}` `{sec_frac}` `{day_frac}` | `0.34` | progress 0 to 1 over 12h / hour / minute / day |
+| `{week_frac}` `{month_frac}` `{year_frac}` | `0.77` | progress 0 to 1 over the week (Mon–Sun) / month / year |
+| `{day_pct}` `{week_pct}` `{month_pct}` `{year_pct}` | `42` | the same as whole percentages |
 | `{words_rel}` `{words_hour}` | `twenty past` `four` | fuzzy time in words (`words_rel` is empty on the hour, then `words_hour` is `four o'clock`) |
-| `{blink}` | `1` / `0` | alternates every second (e.g. `opacity="{blink}"`) |
+| `{weekend_in}` | `in 2d 6h 12m` | countdown to Saturday 00:00, or `is here!` on Saturday and Sunday |
+| `{vibe}` | `Coffee o'clock` | a playful phrase for the hour of the day |
+| `{mercury_deg}` `{venus_deg}` `{earth_deg}` `{mars_deg}` `{jupiter_deg}` `{saturn_deg}` `{uranus_deg}` `{neptune_deg}` | `66.4` | each planet's real position around the Sun, in degrees counter-clockwise as seen from above (0 = towards the March equinox). Draw a planet on the +x axis and use `rotate({mars_deg*-1} cx cy)`. |
+| `{moon_deg}` | `187.2` | the Moon's position around Earth (same convention) |
+| `{moon_phase}` `{moon_illum}` `{moon_age}` | `Waxing gibbous` `0.83` `0.38` | phase name, lit fraction (0–1), and progress through the lunar month (0 new, 0.5 full) |
+| `{blink}` | `1` / `0` | alternates every second (e.g. `fill-opacity="{blink}"`) |
 | `{bg_opacity}` | `0.8` | the background opacity the user chose (0 to 1) |
 
 Modifiers:
 - `{wd|upper}` gives SAT, and `{month|lower}` gives november.
-- `{min_frac*360}` multiplies a number. This is useful for progress rings: `stroke-dasharray="{min_frac*603.2} 999"`, where 603.2 is the circle's circumference (2πr).
+- `{H1|seg_a}` … `{H1|seg_g}` give `1` if that segment of a **7-segment display** is lit for the digit, else `0`. Segments: a top, b top right, c bottom right, d bottom, e bottom left, f top left, g middle. Use with `fill-opacity`.
+- `{S2|bit0}` … `{S2|bit3}` give bit 0 (worth 1), bit 1 (2), bit 2 (4) or bit 3 (8) of a number, for **binary clocks**.
+- `{min_frac*360}` multiplies a number, after any modifier. This is useful for progress rings: `stroke-dasharray="{min_frac*603.2} 999"`, where 603.2 is the circle's circumference (2πr). It also works with negative numbers: `{mars_deg*-1}`.
 
 ## Rules and tips
 
@@ -73,6 +83,7 @@ Modifiers:
 5. **Supported:** shapes, paths, text, `tspan`, gradients, patterns, clip paths, masks, filters (blur, drop shadow), `<use>`, and images (local files in the face folder, or `data:` URIs).
    **Not supported:** JavaScript, CSS animations, `<foreignObject>`, web fonts and remote URLs. Wristless animates the face by redrawing it, so don't add animation.
 6. Keep it small and simple: a few KB of SVG is plenty.
+7. **Keep it light.** Filters (blur, drop shadows, turbulence) are by far the most expensive thing to draw. They're fine in faces that redraw once a minute, but avoid them in faces that show seconds, `{sec_deg}` or `{blink}`. For a glow, a wide semi-transparent stroke behind the shape is much cheaper than a blur.
 
 ## Complete example
 

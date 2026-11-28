@@ -151,7 +151,7 @@ mod bench {
         println!("font db load: {:?}", t0.elapsed());
         let lib = Library::load(std::path::Path::new("does-not-exist"));
         let c = ClockCfg { seconds: true, ..ClockCfg::default() };
-        for id in ["pill", "classic", "mono", "flip"] {
+        for id in ["pill", "classic", "mono", "flip", "segment", "binary", "solar", "progress", "vibes", "weekend", "melty"] {
             let face = lib.get(id);
             let tokens = crate::clock::tokens(&crate::clock::now_in(""), &c);
             let mut svg = String::new();

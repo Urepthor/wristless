@@ -46,6 +46,8 @@ pub const TOKENS: &[(&str, &str)] = &[
     ("hour_deg", "hour hand angle in degrees (0-360, moves smoothly)"),
     ("min_deg", "minute hand angle in degrees"),
     ("sec_deg", "second hand angle in degrees"),
+    ("hour_deg_m", "hour hand angle that only moves once a minute"),
+    ("min_deg_m", "minute hand angle that jumps once a minute (faces without seconds then redraw once a minute)"),
     ("hour_frac", "0 to 1 over 12 hours"),
     ("min_frac", "0 to 1 over the hour"),
     ("sec_frac", "0 to 1 over the minute"),
@@ -54,6 +56,30 @@ pub const TOKENS: &[(&str, &str)] = &[
     ("words_hour", "fuzzy hour word, e.g. \"four\" or \"four o'clock\""),
     ("blink", "1 on even seconds, 0 on odd seconds"),
     ("bg_opacity", "background opacity chosen by the user (0-1)"),
+    ("day_pct", "percent of the day done, 0-100"),
+    ("week_frac", "0 to 1 over the week (Monday to Sunday)"),
+    ("week_pct", "percent of the week done"),
+    ("month_frac", "0 to 1 over the month"),
+    ("month_pct", "percent of the month done"),
+    ("year_frac", "0 to 1 over the year"),
+    ("year_pct", "percent of the year done"),
+    ("weekend_in", "\"in 2d 6h 12m\", or \"is here!\" on Saturday and Sunday"),
+    ("vibe", "a playful phrase for the time of day, e.g. \"Coffee o'clock\""),
+    (
+        "mercury_deg",
+        "Mercury's position around the Sun in degrees (also venus_deg, earth_deg, mars_deg, jupiter_deg, saturn_deg, uranus_deg, neptune_deg)",
+    ),
+    ("venus_deg", "Venus's position around the Sun in degrees"),
+    ("earth_deg", "Earth's position around the Sun in degrees"),
+    ("mars_deg", "Mars's position around the Sun in degrees"),
+    ("jupiter_deg", "Jupiter's position around the Sun in degrees"),
+    ("saturn_deg", "Saturn's position around the Sun in degrees"),
+    ("uranus_deg", "Uranus's position around the Sun in degrees"),
+    ("neptune_deg", "Neptune's position around the Sun in degrees"),
+    ("moon_deg", "the Moon's position around Earth in degrees"),
+    ("moon_phase", "e.g. \"Waxing gibbous\""),
+    ("moon_illum", "lit fraction of the Moon, 0 (new) to 1 (full)"),
+    ("moon_age", "0 to 1 through the lunar month (0 new, 0.5 full)"),
 ];
 
 pub fn now_in(tz: &str) -> Zoned {
@@ -129,6 +155,8 @@ pub fn tokens(z: &Zoned, c: &ClockCfg) -> HashMap<&'static str, String> {
     t.insert("hour_deg", fmt((hh24 % 12) as f64 * 30.0 + m as f64 * 0.5 + s as f64 / 120.0));
     t.insert("min_deg", fmt(m as f64 * 6.0 + s as f64 * 0.1));
     t.insert("sec_deg", fmt(s as f64 * 6.0));
+    t.insert("hour_deg_m", fmt((hh24 % 12) as f64 * 30.0 + m as f64 * 0.5));
+    t.insert("min_deg_m", fmt(m as f64 * 6.0));
     t.insert("hour_frac", fmt((secs_of_day % 43200.0) / 43200.0));
     t.insert("min_frac", fmt((m * 60 + s) as f64 / 3600.0));
     t.insert("sec_frac", fmt(s as f64 / 60.0));
@@ -137,7 +165,88 @@ pub fn tokens(z: &Zoned, c: &ClockCfg) -> HashMap<&'static str, String> {
     t.insert("words_hour", words_hour);
     t.insert("blink", if s % 2 == 0 { "1" } else { "0" }.into());
     t.insert("bg_opacity", fmt(c.background_opacity.clamp(0.0, 1.0) as f64));
+
+    // Progress through the day, week, month and year.
+    let monday_index = z.weekday().to_monday_zero_offset() as f64;
+    let frac = |done: f64, total: f64| (done / total).clamp(0.0, 1.0);
+    let week = frac(monday_index * 86400.0 + secs_of_day, 7.0 * 86400.0);
+    let month = frac((day as f64 - 1.0) * 86400.0 + secs_of_day, z.days_in_month() as f64 * 86400.0);
+    let year = frac((z.day_of_year() as f64 - 1.0) * 86400.0 + secs_of_day, z.days_in_year() as f64 * 86400.0);
+    let pct = |f: f64| ((f * 100.0).floor() as u32).to_string();
+    t.insert("day_pct", pct(secs_of_day / 86400.0));
+    t.insert("week_frac", fmt(week));
+    t.insert("week_pct", pct(week));
+    t.insert("month_frac", fmt(month));
+    t.insert("month_pct", pct(month));
+    t.insert("year_frac", fmt(year));
+    t.insert("year_pct", pct(year));
+    t.insert("weekend_in", weekend_in(monday_index as u32, secs_of_day as u32));
+    t.insert("vibe", VIBES[hh24 as usize].into());
+
+    // The planets and the Moon, for the Solar face (rounded so they only change every few minutes).
+    let jd = crate::astro::julian_day(z.timestamp().as_second() as f64);
+    let planets = crate::astro::planet_longitudes(jd);
+    let deg = |v: f64| format!("{v:.1}");
+    for (name, lon) in crate::astro::PLANETS.iter().zip(planets) {
+        let key: &'static str = match *name {
+            "mercury" => "mercury_deg",
+            "venus" => "venus_deg",
+            "earth" => "earth_deg",
+            "mars" => "mars_deg",
+            "jupiter" => "jupiter_deg",
+            "saturn" => "saturn_deg",
+            "uranus" => "uranus_deg",
+            _ => "neptune_deg",
+        };
+        t.insert(key, deg(lon));
+    }
+    let moon = crate::astro::moon(jd, planets[2]);
+    t.insert("moon_deg", deg(moon.longitude));
+    t.insert("moon_phase", moon.phase.into());
+    t.insert("moon_illum", format!("{:.2}", moon.illumination));
+    t.insert("moon_age", format!("{:.2}", moon.age));
     t
+}
+
+const VIBES: [&str; 24] = [
+    "Shouldn't you be asleep?",
+    "Bad decisions o'clock",
+    "The internet is closed",
+    "Even owls are asleep",
+    "Way too early",
+    "Way too early",
+    "Coffee first. Then talk.",
+    "Coffee o'clock",
+    "Pretending to work",
+    "Second coffee",
+    "Productive (allegedly)",
+    "Is it lunch yet?",
+    "Lunch o'clock",
+    "Food coma",
+    "Siesta time",
+    "Snack o'clock",
+    "Is it home time yet?",
+    "Home time!",
+    "Dinner o'clock",
+    "One more episode",
+    "Okay, ONE more episode",
+    "Pyjama o'clock",
+    "Scrolling in bed",
+    "Go to sleep.",
+];
+
+/// Countdown to Saturday 00:00, e.g. "in 2d 6h 12m"; "is here!" during the weekend.
+fn weekend_in(monday_index: u32, secs_of_day: u32) -> String {
+    if monday_index >= 5 {
+        return "is here!".into();
+    }
+    let left = (5 - monday_index) * 86400 - secs_of_day;
+    let (d, h, m) = (left / 86400, left % 86400 / 3600, left % 3600 / 60);
+    match (d, h) {
+        (0, 0) => format!("in {m}m"),
+        (0, _) => format!("in {h}h {m}m"),
+        _ => format!("in {d}d {h}h {m}m"),
+    }
 }
 
 fn fmt(v: f64) -> String {

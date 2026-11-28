@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="400" viewBox="0 0 340 400">
+  <!-- Each planet is drawn on the +x axis of its orbit, then rotated counter-clockwise by its real
+       position around the Sun ({mars_deg*-1} etc.), as seen from above the solar system. -->
+  <defs>
+    <radialGradient id="sun"><stop offset="0" stop-color="#fff6c4"/><stop offset="0.45" stop-color="#ffc83d"/><stop offset="1" stop-color="#ff8a00" stop-opacity="0"/></radialGradient>
+    <clipPath id="moon-disc"><circle r="10"/></clipPath>
+  </defs>
+  <rect width="340" height="400" rx="22" fill="{space}" fill-opacity="{bg_opacity}"/>
+
+  <g fill="#ffffff">
+    <circle cx="22" cy="30" r="0.8" opacity="0.7"/><circle cx="61" cy="88" r="0.6" opacity="0.5"/><circle cx="300" cy="24" r="0.9" opacity="0.8"/>
+    <circle cx="318" cy="120" r="0.6" opacity="0.5"/><circle cx="12" cy="200" r="0.7" opacity="0.6"/><circle cx="40" cy="300" r="0.8" opacity="0.6"/>
+    <circle cx="322" cy="290" r="0.7" opacity="0.6"/><circle cx="250" cy="330" r="0.6" opacity="0.4"/><circle cx="110" cy="14" r="0.6" opacity="0.5"/>
+    <circle cx="200" cy="10" r="0.8" opacity="0.6"/><circle cx="90" cy="330" r="0.6" opacity="0.5"/><circle cx="160" cy="336" r="0.7" opacity="0.4"/>
+    <circle cx="330" cy="200" r="0.6" opacity="0.5"/><circle cx="280" cy="70" r="0.5" opacity="0.4"/><circle cx="30" cy="140" r="0.5" opacity="0.4"/>
+  </g>
+
+  <g fill="none" stroke="{fg}" stroke-opacity="0.13">
+    <circle cx="170" cy="170" r="24"/><circle cx="170" cy="170" r="36"/><circle cx="170" cy="170" r="52"/><circle cx="170" cy="170" r="68"/>
+    <circle cx="170" cy="170" r="92"/><circle cx="170" cy="170" r="114"/><circle cx="170" cy="170" r="134"/><circle cx="170" cy="170" r="154"/>
+  </g>
+
+  <circle cx="170" cy="170" r="16" fill="url(#sun)"/>
+  <circle cx="170" cy="170" r="7" fill="#ffd34d"/>
+
+  <g transform="rotate({mercury_deg*-1} 170 170)"><circle cx="194" cy="170" r="2.4" fill="#b8ab9c"/></g>
+  <g transform="rotate({venus_deg*-1} 170 170)"><circle cx="206" cy="170" r="3.6" fill="#e9c98f"/></g>
+  <g transform="rotate({earth_deg*-1} 170 170)">
+    <g transform="translate(222 170)">
+      <circle r="4" fill="#4fa3ff"/>
+      <!-- undo the orbit rotation, then turn by the Moon's own position around Earth -->
+      <g transform="rotate({earth_deg}) rotate({moon_deg*-1})"><circle cx="9" r="1.4" fill="#d8d8d8"/></g>
+    </g>
+  </g>
+  <g transform="rotate({mars_deg*-1} 170 170)"><circle cx="238" cy="170" r="3" fill="#e0603a"/></g>
+  <g transform="rotate({jupiter_deg*-1} 170 170)"><circle cx="262" cy="170" r="7.5" fill="#d9a77a"/><rect x="255" y="168" width="15" height="1.6" fill="#a8744e" opacity="0.7"/></g>
+  <g transform="rotate({saturn_deg*-1} 170 170)">
+    <ellipse cx="284" cy="170" rx="12" ry="4" fill="none" stroke="#d8c7a0" stroke-width="1.6"/>
+    <circle cx="284" cy="170" r="6" fill="#e3cf9a"/>
+  </g>
+  <g transform="rotate({uranus_deg*-1} 170 170)"><circle cx="304" cy="170" r="4.6" fill="#9fe3e8"/></g>
+  <g transform="rotate({neptune_deg*-1} 170 170)"><circle cx="324" cy="170" r="4.4" fill="#4f6fff"/></g>
+
+  <line x1="24" y1="342" x2="316" y2="342" stroke="{fg}" stroke-opacity="0.1"/>
+  <text x="24" y="377" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="28" font-weight="300" fill="{fg}">{time}</text>
+  <text x="24" y="392" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10" letter-spacing="1" fill="{fg}" fill-opacity="0.5">{date|upper}</text>
+
+  <!-- Moon phase: a lit disc with two shadow discs sliding across it through the lunar month. -->
+  <g transform="translate(300 368)">
+    <circle r="10" fill="#e8e6dc"/>
+    <g clip-path="url(#moon-disc)" fill="{space}">
+      <circle r="10.5" transform="translate({moon_age*-40} 0)"/>
+      <g transform="translate(40 0)"><circle r="10.5" transform="translate({moon_age*-40} 0)"/></g>
+    </g>
+    <circle r="10" fill="none" stroke="#e8e6dc" stroke-opacity="0.35"/>
+  </g>
+  <text x="282" y="372" text-anchor="end" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11" fill="{fg}" fill-opacity="0.75">{moon_phase}</text>
+</svg>
