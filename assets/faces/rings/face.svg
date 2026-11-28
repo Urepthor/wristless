@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" viewBox="0 0 220 220">
+  <circle cx="110" cy="110" r="108" fill="{bg}" fill-opacity="{bg_opacity}"/>
+  <g fill="none" stroke-linecap="round" transform="rotate(-90 110 110)">
+    <circle cx="110" cy="110" r="96" stroke="{accent}" stroke-opacity="0.15" stroke-width="8"/>
+    <circle cx="110" cy="110" r="96" stroke="{accent}" stroke-width="8" stroke-dasharray="{hour_frac*603.2} 999"/>
+    <circle cx="110" cy="110" r="83" stroke="{fg}" stroke-opacity="0.12" stroke-width="6"/>
+    <circle cx="110" cy="110" r="83" stroke="{fg}" stroke-opacity="0.85" stroke-width="6" stroke-dasharray="{min_frac*521.5} 999"/>
+    <circle cx="110" cy="110" r="72" stroke="{fg}" stroke-opacity="0.08" stroke-width="3"/>
+    <circle cx="110" cy="110" r="72" stroke="{accent}" stroke-opacity="0.7" stroke-width="3" stroke-dasharray="{sec_frac*452.4} 999"/>
+  </g>
+  <text x="110" y="120" text-anchor="middle" font-family="Segoe UI, Inter, Helvetica Neue, Arial, sans-serif"
+        font-size="38" font-weight="600" fill="{fg}">{hour}:{mm}</text>
+  <text x="110" y="144" text-anchor="middle" font-family="Segoe UI, Inter, Helvetica Neue, Arial, sans-serif"
+        font-size="12" letter-spacing="2" fill="{fg}" fill-opacity="0.6">{wd|upper} {day} {ampm}</text>
+</svg>

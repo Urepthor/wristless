@@ -1,0 +1,562 @@
+//! The Settings window. It runs as its own short-lived process and talks to the clock only
+//! through `settings.toml`: every change is saved immediately and the clock picks it up within a second.
+
+use std::collections::HashMap;
+use std::process::ExitCode;
+use std::time::{Duration, Instant, SystemTime};
+
+use eframe::egui::{self, Color32, RichText, TextureHandle, TextureOptions, vec2};
+
+use crate::clock::{self, DATE_PRESETS};
+use crate::config::{ClockCfg, Config, HourFormat, Mode, Paths, Show, mtime};
+use crate::face::{FACES_MD, Library, VarKind};
+use crate::render::{self, Renderer};
+use crate::util;
+
+const TIMEZONES: &[&str] = &[
+    "UTC",
+    "Europe/London",
+    "Europe/Brussels",
+    "Europe/Paris",
+    "Europe/Berlin",
+    "Europe/Madrid",
+    "Europe/Moscow",
+    "America/New_York",
+    "America/Chicago",
+    "America/Denver",
+    "America/Los_Angeles",
+    "America/Sao_Paulo",
+    "Asia/Dubai",
+    "Asia/Kolkata",
+    "Asia/Singapore",
+    "Asia/Shanghai",
+    "Asia/Tokyo",
+    "Australia/Sydney",
+    "Pacific/Auckland",
+];
+
+#[derive(PartialEq, Clone, Copy)]
+enum Tab {
+    Clock,
+    Appearance,
+    Face,
+    Behaviour,
+    About,
+}
+
+struct SettingsApp {
+    paths: Paths,
+    cfg: Config,
+    cfg_mtime: Option<SystemTime>,
+    load_error: Option<String>,
+    lib: Library,
+    faces_fp: u64,
+    renderer: Renderer,
+    selected: String,
+    tab: Tab,
+    thumbs: HashMap<String, Option<TextureHandle>>,
+    preview: Option<(String, TextureHandle)>,
+    last_poll: Instant,
+    custom_date: bool,
+    copied_at: Option<Instant>,
+}
+
+pub fn run(paths: Paths, clock_id: Option<String>, tab: Option<String>) -> ExitCode {
+    let (rgba, width, height) = render::icon_rgba(64);
+    let options = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default()
+            .with_title("Wristless Settings")
+            .with_inner_size([680.0, 560.0])
+            .with_min_inner_size([560.0, 460.0])
+            .with_icon(egui::IconData { rgba, width, height }),
+        ..Default::default()
+    };
+    let result =
+        eframe::run_native("Wristless Settings", options, Box::new(move |cc| Ok(Box::new(SettingsApp::new(cc, paths, clock_id, tab)))));
+    if result.is_ok() { ExitCode::SUCCESS } else { ExitCode::FAILURE }
+}
+
+impl SettingsApp {
+    fn new(cc: &eframe::CreationContext<'_>, paths: Paths, clock_id: Option<String>, tab: Option<String>) -> Self {
+        cc.egui_ctx.set_theme(egui::ThemePreference::System);
+        cc.egui_ctx.all_styles_mut(|s| {
+            s.spacing.item_spacing = vec2(8.0, 8.0);
+            s.spacing.button_padding = vec2(10.0, 4.0);
+        });
+        let (cfg, load_error) = match Config::load(&paths.settings) {
+            Ok(c) => (c, None),
+            Err(e) => (Config::default(), Some(e)),
+        };
+        let selected =
+            clock_id.filter(|id| cfg.clock(id).is_some()).or_else(|| cfg.clocks.first().map(|c| c.id.clone())).unwrap_or_default();
+        let custom_date = cfg.clock(&selected).is_some_and(|c| c.date_format.contains('%'));
+        SettingsApp {
+            cfg_mtime: mtime(&paths.settings),
+            lib: Library::load(&paths.faces),
+            faces_fp: Library::fingerprint(&paths.faces),
+            renderer: Renderer::new(),
+            thumbs: HashMap::new(),
+            preview: None,
+            last_poll: Instant::now(),
+            tab: match tab.as_deref() {
+                Some("appearance") => Tab::Appearance,
+                Some("face") => Tab::Face,
+                Some("behaviour") => Tab::Behaviour,
+                Some("about") => Tab::About,
+                _ => Tab::Clock,
+            },
+            copied_at: None,
+            custom_date,
+            load_error,
+            selected,
+            cfg,
+            paths,
+        }
+    }
+
+    fn poll_disk(&mut self) {
+        if self.last_poll.elapsed() < Duration::from_millis(500) {
+            return;
+        }
+        self.last_poll = Instant::now();
+        let mt = mtime(&self.paths.settings);
+        if mt != self.cfg_mtime {
+            self.cfg_mtime = mt;
+            match Config::load(&self.paths.settings) {
+                Ok(c) => {
+                    self.cfg = c;
+                    self.load_error = None;
+                }
+                Err(e) => self.load_error = Some(e),
+            }
+        }
+        let fp = Library::fingerprint(&self.paths.faces);
+        if fp != self.faces_fp {
+            self.faces_fp = fp;
+            self.lib = Library::load(&self.paths.faces);
+            self.thumbs.clear();
+            self.preview = None;
+        }
+    }
+
+    fn save(&mut self) {
+        if self.load_error.is_some() {
+            return; // never overwrite a file the user is fixing by hand
+        }
+        let _ = self.cfg.save(&self.paths.settings);
+        self.cfg_mtime = mtime(&self.paths.settings);
+    }
+
+    fn texture(ctx: &egui::Context, name: &str, px: &resvg::tiny_skia::Pixmap) -> TextureHandle {
+        let img = egui::ColorImage::from_rgba_premultiplied([px.width() as usize, px.height() as usize], px.data());
+        ctx.load_texture(name, img, TextureOptions::LINEAR)
+    }
+
+    /// Render a face for this clock, scaled to fit `max` (in points).
+    fn render_fit(&mut self, c: &ClockCfg, face_id: &str, max: egui::Vec2, ppp: f32) -> Option<(String, resvg::tiny_skia::Pixmap)> {
+        let face = self.lib.get(face_id).clone();
+        let tokens = clock::tokens(&clock::now_in(&c.timezone), c);
+        let mut svg = String::new();
+        Renderer::fill(&face, c, &tokens, &mut svg);
+        let base = self.renderer.render(&face, &svg, 1.0).ok()?;
+        let fit = (max.x / base.width() as f32).min(max.y / base.height() as f32).min(1.6);
+        let px = self.renderer.render(&face, &svg, fit * ppp).ok()?;
+        Some((svg, px))
+    }
+
+    fn preview_ui(&mut self, ui: &mut egui::Ui) {
+        let Some(c) = self.cfg.clock(&self.selected).cloned() else { return };
+        let ppp = ui.ctx().pixels_per_point();
+        let max = vec2(ui.available_width().min(420.0), 110.0);
+        let key = format!("{}|{}", c.face, ui.available_width() as u32);
+        if let Some((svg, px)) = self.render_fit(&c, &c.face, max, ppp) {
+            let stale = self.preview.as_ref().is_none_or(|(s, _)| *s != format!("{key}{svg}"));
+            if stale {
+                let tex = Self::texture(ui.ctx(), "preview", &px);
+                self.preview = Some((format!("{key}{svg}"), tex));
+            }
+        }
+        egui::Frame::new().fill(Color32::from_rgb(0x22, 0x2a, 0x44)).corner_radius(10.0).inner_margin(12.0).show(ui, |ui| {
+            ui.set_min_height(118.0);
+            ui.vertical_centered(|ui| match &self.preview {
+                Some((_, tex)) => {
+                    let size = tex.size_vec2() / ppp;
+                    ui.add_space(((110.0 - size.y) / 2.0).max(0.0));
+                    ui.image((tex.id(), size));
+                }
+                None => {
+                    ui.colored_label(Color32::LIGHT_RED, "This face could not be drawn. See the Watch face tab.");
+                }
+            });
+        });
+    }
+
+    fn clock_tab(c: &mut ClockCfg, custom_date: &mut bool, ui: &mut egui::Ui) {
+        egui::Grid::new("clock").num_columns(2).spacing([16.0, 12.0]).show(ui, |ui| {
+            ui.label("Show");
+            ui.horizontal(|ui| {
+                ui.selectable_value(&mut c.show, Show::Both, "Time + date");
+                ui.selectable_value(&mut c.show, Show::Time, "Time");
+                ui.selectable_value(&mut c.show, Show::Date, "Date");
+            });
+            ui.end_row();
+
+            ui.label("Time format");
+            ui.horizontal(|ui| {
+                ui.selectable_value(&mut c.hour_format, HourFormat::H24, "24-hour");
+                ui.selectable_value(&mut c.hour_format, HourFormat::H12, "12-hour");
+            });
+            ui.end_row();
+
+            ui.label("Seconds");
+            ui.checkbox(&mut c.seconds, "Show seconds");
+            ui.end_row();
+
+            ui.label("Date format");
+            ui.vertical(|ui| {
+                let current = if *custom_date {
+                    "Custom…"
+                } else {
+                    DATE_PRESETS.iter().find(|(k, _)| *k == c.date_format).map_or(DATE_PRESETS[0].1, |(_, v)| *v)
+                };
+                egui::ComboBox::from_id_salt("datefmt").selected_text(current).width(220.0).show_ui(ui, |ui| {
+                    for (key, example) in DATE_PRESETS {
+                        if ui.selectable_label(!*custom_date && c.date_format == *key, *example).clicked() {
+                            c.date_format = key.to_string();
+                            *custom_date = false;
+                        }
+                    }
+                    if ui.selectable_label(*custom_date, "Custom…").clicked() {
+                        *custom_date = true;
+                        if !c.date_format.contains('%') {
+                            c.date_format = "%A %e %B".into();
+                        }
+                    }
+                });
+                if *custom_date {
+                    ui.add(egui::TextEdit::singleline(&mut c.date_format).desired_width(220.0));
+                    ui.hyperlink_to(
+                        "Format codes (%A = weekday, %e = day, %B = month…)",
+                        "https://docs.rs/jiff/latest/jiff/fmt/strtime/index.html",
+                    );
+                }
+            });
+            ui.end_row();
+
+            ui.label("Time zone");
+            ui.vertical(|ui| {
+                let shown = if c.timezone.is_empty() { "System (local)".to_string() } else { c.timezone.clone() };
+                egui::ComboBox::from_id_salt("tz").selected_text(shown).width(220.0).height(320.0).show_ui(ui, |ui| {
+                    ui.selectable_value(&mut c.timezone, String::new(), "System (local)");
+                    for tz in TIMEZONES {
+                        ui.selectable_value(&mut c.timezone, tz.to_string(), *tz);
+                    }
+                });
+                ui.horizontal(|ui| {
+                    ui.label("or type one:");
+                    ui.add(egui::TextEdit::singleline(&mut c.timezone).hint_text("e.g. America/Toronto").desired_width(150.0));
+                });
+                if !c.timezone.trim().is_empty() && jiff::tz::TimeZone::get(c.timezone.trim()).is_err() {
+                    ui.colored_label(Color32::LIGHT_RED, "Unknown time zone. Use a name like Europe/Brussels.");
+                }
+            });
+            ui.end_row();
+
+            ui.label("Label");
+            ui.add(egui::TextEdit::singleline(&mut c.label).hint_text("e.g. Tokyo (optional)").desired_width(220.0));
+            ui.end_row();
+        });
+    }
+
+    fn appearance_tab(&mut self, ui: &mut egui::Ui) {
+        let face = self.lib.get(&self.cfg.clock(&self.selected).map(|c| c.face.clone()).unwrap_or_default()).clone();
+        let Some(c) = self.cfg.clock_mut(&self.selected) else { return };
+        egui::Grid::new("look").num_columns(2).spacing([16.0, 12.0]).show(ui, |ui| {
+            ui.label("Size");
+            let mut pct = c.scale * 100.0;
+            if ui.add(egui::Slider::new(&mut pct, 25.0..=300.0).suffix("%").step_by(5.0)).changed() {
+                c.scale = pct / 100.0;
+            }
+            ui.end_row();
+
+            if face.template.uses("bg_opacity") {
+                ui.label("Background");
+                let mut pct = c.background_opacity * 100.0;
+                if ui.add(egui::Slider::new(&mut pct, 0.0..=100.0).suffix("% opaque").step_by(5.0)).changed() {
+                    c.background_opacity = pct / 100.0;
+                }
+                ui.end_row();
+            }
+
+            for v in &face.vars {
+                ui.label(&v.label);
+                let mut value = c.vars.get(&v.key).cloned().unwrap_or_else(|| v.default.clone());
+                let changed = match &v.kind {
+                    VarKind::Color => {
+                        let mut col = Color32::from_hex(&value).unwrap_or(Color32::WHITE);
+                        let r = egui::color_picker::color_edit_button_srgba(ui, &mut col, egui::color_picker::Alpha::Opaque);
+                        if r.changed() {
+                            value = col.to_hex()[..7].to_string();
+                        }
+                        r.changed()
+                    }
+                    VarKind::Number { min, max } => {
+                        let mut n: f64 = value.parse().unwrap_or(*min);
+                        let r = ui.add(egui::Slider::new(&mut n, *min..=*max));
+                        if r.changed() {
+                            value = crate::template::fmt_num(n);
+                        }
+                        r.changed()
+                    }
+                    VarKind::Text => ui.add(egui::TextEdit::singleline(&mut value).desired_width(220.0)).changed(),
+                };
+                if changed {
+                    c.vars.insert(v.key.clone(), value);
+                }
+                ui.end_row();
+            }
+        });
+        if !face.vars.is_empty() && ui.button("Reset colours to the face's defaults").clicked() {
+            c.vars.clear();
+        }
+    }
+
+    fn face_tab(&mut self, ui: &mut egui::Ui) {
+        ui.horizontal_wrapped(|ui| {
+            if ui.button("Open faces folder").clicked() {
+                util::open_path(&self.paths.faces.to_string_lossy());
+            }
+            if ui
+                .button("Copy AI prompt")
+                .on_hover_text("Copies a ready-made prompt, including the face format guide, to paste into any AI chat")
+                .clicked()
+            {
+                ui.ctx().copy_text(ai_prompt());
+                self.copied_at = Some(Instant::now());
+            }
+            if self.copied_at.is_some_and(|t| t.elapsed() < Duration::from_secs(3)) {
+                ui.colored_label(Color32::from_rgb(0x5f, 0xd3, 0x9a), "Copied! Paste it into ChatGPT, Claude or Gemini.");
+            }
+        });
+        ui.label(
+            RichText::new(
+                "Make your own: copy the AI prompt, describe the look you want, then save the two files the AI gives you \
+                 (face.toml and face.svg) in a new folder inside the faces folder. It appears here right away.",
+            )
+            .weak(),
+        );
+        for (name, err) in &self.lib.errors {
+            ui.colored_label(Color32::LIGHT_RED, format!("Problem in {name}: {err}"));
+        }
+        ui.add_space(6.0);
+        let Some(c) = self.cfg.clock(&self.selected).cloned() else { return };
+        let ppp = ui.ctx().pixels_per_point();
+        let ids: Vec<(String, String)> = self.lib.faces.iter().map(|f| (f.id.clone(), f.name.clone())).collect();
+        let cell = vec2(150.0, 112.0);
+        let cols = ((ui.available_width() + 8.0) / (cell.x + 8.0)).floor().max(1.0) as usize;
+        let descriptions: HashMap<String, String> = self
+            .lib
+            .faces
+            .iter()
+            .map(|f| {
+                (
+                    f.id.clone(),
+                    [f.description.as_str(), &format!("by {}", f.author)]
+                        .iter()
+                        .filter(|s| !s.is_empty() && **s != "by ")
+                        .cloned()
+                        .collect::<Vec<_>>()
+                        .join("\n"),
+                )
+            })
+            .collect();
+        let mut chosen = None;
+        egui::Grid::new("faces").spacing([8.0, 8.0]).show(ui, |ui| {
+            for (n, (id, name)) in ids.iter().enumerate() {
+                if n > 0 && n % cols == 0 {
+                    ui.end_row();
+                }
+                if !self.thumbs.contains_key(id) {
+                    let mut thumb_cfg = c.clone();
+                    thumb_cfg.vars.clear();
+                    let tex = self.render_fit(&thumb_cfg, id, vec2(134.0, 72.0), ppp).map(|(_, px)| Self::texture(ui.ctx(), id, &px));
+                    self.thumbs.insert(id.clone(), tex);
+                }
+                let selected = *id == c.face;
+                let stroke = if selected {
+                    egui::Stroke::new(2.0, ui.visuals().selection.bg_fill)
+                } else {
+                    egui::Stroke::new(1.0, ui.visuals().widgets.noninteractive.bg_stroke.color)
+                };
+                let resp = egui::Frame::new()
+                    .stroke(stroke)
+                    .corner_radius(8.0)
+                    .fill(Color32::from_rgb(0x22, 0x2a, 0x44))
+                    .inner_margin(8.0)
+                    .show(ui, |ui| {
+                        ui.set_min_size(cell - vec2(16.0, 16.0));
+                        ui.set_max_size(cell - vec2(16.0, 16.0));
+                        ui.vertical_centered(|ui| {
+                            match self.thumbs.get(id).and_then(|t| t.as_ref()) {
+                                Some(tex) => {
+                                    let size = tex.size_vec2() / ppp;
+                                    ui.add_space(((72.0 - size.y) / 2.0).max(0.0));
+                                    ui.image((tex.id(), size));
+                                    ui.add_space(((72.0 - size.y) / 2.0).max(0.0));
+                                }
+                                None => {
+                                    ui.add_space(26.0);
+                                    ui.colored_label(Color32::LIGHT_RED, "error");
+                                    ui.add_space(26.0);
+                                }
+                            }
+                            ui.label(RichText::new(name).color(Color32::WHITE));
+                        });
+                    })
+                    .response
+                    .interact(egui::Sense::click())
+                    .on_hover_text(descriptions.get(id).cloned().unwrap_or_default());
+                if resp.clicked() {
+                    chosen = Some(id.clone());
+                }
+            }
+        });
+        if let (Some(id), Some(c)) = (chosen, self.cfg.clock_mut(&self.selected)) {
+            c.face = id;
+        }
+    }
+
+    fn behaviour_tab(&mut self, ui: &mut egui::Ui) {
+        if let Some(c) = self.cfg.clock_mut(&self.selected) {
+            ui.heading("This clock");
+            ui.horizontal(|ui| {
+                ui.radio_value(&mut c.mode, Mode::Floating, "Floating (always on top)");
+                ui.radio_value(&mut c.mode, Mode::Desktop, "Pinned to the desktop");
+            });
+            ui.checkbox(&mut c.locked, "Lock position (can't be dragged)");
+            ui.checkbox(&mut c.click_through, "Click-through (clicks go to whatever is underneath)");
+            if c.click_through {
+                ui.label(RichText::new("Tip: to undo click-through later, use the Wristless icon in the tray / menu bar.").weak());
+            }
+        }
+        ui.add_space(12.0);
+        ui.heading("All clocks");
+        ui.checkbox(&mut self.cfg.start_with_system, "Start Wristless when I log in");
+        ui.checkbox(&mut self.cfg.hide_when_fullscreen, "Hide floating clocks during fullscreen games, videos and presentations");
+    }
+
+    fn about_tab(&self, ui: &mut egui::Ui) {
+        ui.heading(format!("Wristless {}", env!("CARGO_PKG_VERSION")));
+        ui.label("A tiny desktop clock with AI-friendly watch faces. Free and open source (MIT).");
+        ui.hyperlink_to("Website, help & updates", "https://github.com/Urepthor/wristless");
+        ui.hyperlink_to("Report a problem", "https://github.com/Urepthor/wristless/issues");
+        ui.add_space(8.0);
+        ui.horizontal(|ui| {
+            if ui.button("Open settings folder").clicked() {
+                util::open_path(&self.paths.dir.to_string_lossy());
+            }
+        });
+        ui.label(RichText::new(format!("Settings file: {}", self.paths.settings.display())).weak());
+    }
+}
+
+impl eframe::App for SettingsApp {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        self.poll_disk();
+        ui.ctx().request_repaint_after(Duration::from_millis(500));
+        let before = self.cfg.clone();
+
+        egui::Panel::top("top").show(ui, |ui| {
+            ui.add_space(6.0);
+            if let Some(err) = &self.load_error {
+                ui.colored_label(
+                    Color32::LIGHT_RED,
+                    format!("settings.toml has an error, so changes won't be saved until it's fixed:\n{err}"),
+                );
+                if ui.button("Reset settings to defaults").clicked() {
+                    self.load_error = None;
+                    self.cfg = Config::default();
+                    self.selected = self.cfg.clocks[0].id.clone();
+                }
+            }
+            ui.horizontal(|ui| {
+                ui.label("Clock:");
+                let names: Vec<(String, String)> = self
+                    .cfg
+                    .clocks
+                    .iter()
+                    .enumerate()
+                    .map(|(i, c)| {
+                        let n = if c.label.is_empty() { format!("Clock {}", i + 1) } else { c.label.clone() };
+                        (c.id.clone(), format!("{n} · {}", self.lib.get(&c.face).name))
+                    })
+                    .collect();
+                let current =
+                    names.iter().find(|(id, _)| *id == self.selected).map(|(_, n)| n.clone()).unwrap_or_else(|| "No clocks".into());
+                egui::ComboBox::from_id_salt("which").selected_text(current).width(200.0).show_ui(ui, |ui| {
+                    for (id, name) in &names {
+                        ui.selectable_value(&mut self.selected, id.clone(), name);
+                    }
+                });
+                if ui.button("+ Add clock").clicked() {
+                    let template = self.cfg.clock(&self.selected).cloned();
+                    self.selected = self.cfg.add_clock(template.as_ref());
+                }
+                if self.cfg.clock(&self.selected).is_some() && ui.button("Remove").clicked() {
+                    self.cfg.clocks.retain(|c| c.id != self.selected);
+                    self.selected = self.cfg.clocks.first().map(|c| c.id.clone()).unwrap_or_default();
+                }
+            });
+            if self.cfg.clock(&self.selected).is_some() {
+                self.preview_ui(ui);
+            }
+            ui.add_space(6.0);
+        });
+
+        egui::Panel::left("tabs").exact_size(140.0).resizable(false).show(ui, |ui| {
+            ui.add_space(8.0);
+            for (tab, label) in [
+                (Tab::Clock, "Clock"),
+                (Tab::Appearance, "Appearance"),
+                (Tab::Face, "Watch face"),
+                (Tab::Behaviour, "Behaviour"),
+                (Tab::About, "About"),
+            ] {
+                if ui.add_sized([124.0, 30.0], egui::Button::selectable(self.tab == tab, label)).clicked() {
+                    self.tab = tab;
+                }
+            }
+        });
+
+        egui::CentralPanel::default_margins().show(ui, |ui| {
+            if self.cfg.clock(&self.selected).is_none() && !matches!(self.tab, Tab::Behaviour | Tab::About) {
+                ui.label("There are no clocks. Click \"+ Add clock\" above.");
+                return;
+            }
+            egui::ScrollArea::vertical().id_salt("content").show(ui, |ui| match self.tab {
+                Tab::Clock => {
+                    if let Some(c) = self.cfg.clock_mut(&self.selected) {
+                        Self::clock_tab(c, &mut self.custom_date, ui);
+                    }
+                }
+                Tab::Appearance => self.appearance_tab(ui),
+                Tab::Face => self.face_tab(ui),
+                Tab::Behaviour => self.behaviour_tab(ui),
+                Tab::About => self.about_tab(ui),
+            });
+        });
+
+        if self.cfg != before {
+            self.save();
+        }
+    }
+}
+
+fn ai_prompt() -> String {
+    format!(
+        "I want a custom watch face for Wristless, a desktop clock app.\n\
+         Follow the specification below exactly and reply with exactly two code blocks: face.toml and face.svg.\n\n\
+         The look I want: <DESCRIBE YOUR WATCH FACE HERE>\n\n\
+         --- SPECIFICATION (FACES.md) ---\n\n{FACES_MD}"
+    )
+}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="150" viewBox="0 0 340 150">
+  <rect width="340" height="150" rx="22" fill="{bg}" fill-opacity="{bg_opacity}"/>
+  <text x="26" y="52" font-family="Georgia, Times New Roman, serif" font-style="italic"
+        font-size="22" fill="{fg}" fill-opacity="0.6">it's {words_rel}</text>
+  <text x="24" y="102" font-family="Georgia, Times New Roman, serif" font-size="44" fill="{accent}">{words_hour}</text>
+  <text x="26" y="130" font-family="Segoe UI, Inter, Helvetica Neue, Arial, sans-serif"
+        font-size="12" letter-spacing="2" fill="{fg}" fill-opacity="0.45">{weekday|upper}, {day} {month|upper}</text>
+</svg>

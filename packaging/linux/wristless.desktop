@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Wristless
+GenericName=Desktop clock
+Comment=A tiny desktop clock with custom watch faces
+Exec=wristless
+Icon=wristless
+Terminal=false
+Categories=Utility;Clock;
+Keywords=clock;time;date;widget;watch;

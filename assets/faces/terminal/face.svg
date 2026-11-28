@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="120" viewBox="0 0 340 120">
+  <rect width="340" height="120" rx="10" fill="{bg}" fill-opacity="{bg_opacity}" stroke="{fg}" stroke-opacity="0.25"/>
+  <g font-family="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace" font-size="15" fill="{fg}">
+    <text x="16" y="32" fill-opacity="0.55">you@desk:~$ date</text>
+    <text x="16" y="62" font-size="22">{wd} {mon} {day} {HH}:{mm}:{ss}</text>
+    <text x="16" y="92" fill-opacity="0.55">you@desk:~$ <tspan fill-opacity="{blink}">█</tspan></text>
+  </g>
+</svg>

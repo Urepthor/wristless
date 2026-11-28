@@ -1,0 +1,7 @@
+name = "Terminal"
+author = "Wristless"
+description = "A green-screen shell prompt with a blinking cursor."
+
+[vars]
+bg = { type = "color", default = "#05080a", label = "Background" }
+fg = { type = "color", default = "#39ff88", label = "Text" }

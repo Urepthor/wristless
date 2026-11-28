@@ -1,0 +1,8 @@
+name = "Flip"
+author = "Wristless"
+description = "Retro flip-clock cards."
+
+[vars]
+card = { type = "color", default = "#1b1d22", label = "Cards" }
+fg = { type = "color", default = "#f3f3f3", label = "Digits" }
+accent = { type = "color", default = "#ffd23d", label = "Colon" }

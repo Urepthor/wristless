@@ -1,0 +1,228 @@
+#![cfg_attr(not(test), windows_subsystem = "windows")]
+//! Wristless: a tiny desktop clock with AI-friendly watch faces.
+
+mod clock;
+mod config;
+mod face;
+mod host;
+mod menu;
+mod platform;
+mod render;
+mod settings_ui;
+mod template;
+mod tray;
+mod util;
+
+use std::fs::File;
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
+use config::{ClockCfg, Paths};
+use face::{Face, Library};
+
+const HELP: &str = "\
+Wristless - a tiny desktop clock with custom watch faces
+
+Usage:
+  wristless                          Start the clock (or open Settings if it is already running)
+  wristless --settings [CLOCK [TAB]] Open Settings (TAB: clock, appearance, face, behaviour, about)
+  wristless --check-face <FACE>      Check a watch face for problems
+  wristless --render-face <FACE> <OUT.png> [--time HH:MM:SS] [--scale N]
+                                     Render a face to a PNG image (great for AI previews)
+  wristless --faces-dir              Print the folder where your watch faces live
+  wristless --version
+
+<FACE> is a folder containing face.svg (and face.toml), or the name of an installed face.
+Guide to making faces: see FACES.md in the faces folder, or
+https://github.com/Urepthor/wristless/blob/main/assets/FACES.md
+";
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let cli = !args.is_empty() && !matches!(args[0].as_str(), "--settings");
+    if cli {
+        platform::attach_console();
+    }
+    match args.first().map(String::as_str) {
+        None => run_clock(),
+        Some("--settings") => {
+            let paths = Paths::get();
+            let Some(_lock) = single_instance(&paths.dir.join(".settings.lock")) else { return ExitCode::SUCCESS };
+            settings_ui::run(paths, args.get(1).cloned(), args.get(2).cloned())
+        }
+        Some("--check-face") => check_face(args.get(1)),
+        Some("--render-face") => render_face(&args[1..]),
+        Some("--faces-dir") => {
+            println!("{}", Paths::get().faces.display());
+            ExitCode::SUCCESS
+        }
+        Some("--version" | "-V") => {
+            println!("wristless {}", env!("CARGO_PKG_VERSION"));
+            ExitCode::SUCCESS
+        }
+        Some("--export-icons") => export_icons(args.get(1)),
+        Some("--help" | "-h") => {
+            print!("{HELP}");
+            ExitCode::SUCCESS
+        }
+        Some(other) => {
+            eprintln!("unknown option {other}\n\n{HELP}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run_clock() -> ExitCode {
+    let paths = Paths::get();
+    match single_instance(&paths.dir.join(".clock.lock")) {
+        Some(_lock) => host::run(),
+        // Already running: opening the app again shows Settings instead of a second clock.
+        None => util::open_settings(None),
+    }
+    ExitCode::SUCCESS
+}
+
+/// Hold an exclusive lock on `path` for the life of the process. `None` if another process has it.
+fn single_instance(path: &Path) -> Option<File> {
+    let _ = std::fs::create_dir_all(path.parent()?);
+    let file = File::options().create(true).truncate(false).write(true).open(path).ok()?;
+    file.try_lock().ok()?;
+    Some(file)
+}
+
+fn find_face(arg: &str) -> Result<Face, String> {
+    let path = PathBuf::from(arg);
+    let path = if path.is_file() { path.parent().map(Path::to_path_buf).unwrap_or(path) } else { path };
+    if path.join("face.svg").is_file() {
+        return Face::load_dir(&path);
+    }
+    let lib = Library::load(&Paths::get().faces);
+    if let Some((_, e)) = lib.errors.iter().find(|(n, _)| n == arg) {
+        return Err(e.clone());
+    }
+    lib.faces.into_iter().find(|f| f.id == arg).ok_or_else(|| format!("no face folder or installed face named \"{arg}\""))
+}
+
+fn check_face(arg: Option<&String>) -> ExitCode {
+    let Some(arg) = arg else {
+        eprintln!("usage: wristless --check-face <FACE>");
+        return ExitCode::FAILURE;
+    };
+    let face = match find_face(arg) {
+        Ok(f) => f,
+        Err(e) => {
+            println!("ERROR: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let mut problems = Vec::new();
+    for name in face.template.names() {
+        if !clock::TOKENS.iter().any(|(t, _)| *t == name) && !face.vars.iter().any(|v| v.key == name) {
+            problems.push(format!("unknown placeholder {{{name}}} (not a built-in value and not declared in [vars])"));
+        }
+    }
+    for v in &face.vars {
+        if v.kind == face::VarKind::Color && !is_color(&v.default) {
+            problems.push(format!("[vars] {}: default \"{}\" is not a #rrggbb color", v.key, v.default));
+        }
+    }
+    let mut renderer = render::Renderer::new();
+    let mut c = ClockCfg::default();
+    for (seconds, h12) in [(false, false), (true, true)] {
+        c.seconds = seconds;
+        c.hour_format = if h12 { config::HourFormat::H12 } else { config::HourFormat::H24 };
+        let tokens = clock::tokens(&clock::now_in(""), &c);
+        let mut svg = String::new();
+        render::Renderer::fill(&face, &c, &tokens, &mut svg);
+        if let Err(e) = renderer.render(&face, &svg, 1.0) {
+            problems.push(e);
+            break;
+        }
+    }
+    println!("Face \"{}\" ({})", face.name, face.id);
+    if problems.is_empty() {
+        println!("OK: no problems found.");
+        ExitCode::SUCCESS
+    } else {
+        problems.iter().for_each(|p| println!("PROBLEM: {p}"));
+        ExitCode::FAILURE
+    }
+}
+
+fn is_color(s: &str) -> bool {
+    let h = s.strip_prefix('#').unwrap_or("");
+    matches!(h.len(), 3 | 6 | 8) && h.chars().all(|c| c.is_ascii_hexdigit())
+}
+
+fn render_face(args: &[String]) -> ExitCode {
+    let (Some(face_arg), Some(out)) = (args.first(), args.get(1)) else {
+        eprintln!("usage: wristless --render-face <FACE> <OUT.png> [--time HH:MM:SS] [--scale N]");
+        return ExitCode::FAILURE;
+    };
+    let opt = |name: &str| args.iter().position(|a| a == name).and_then(|i| args.get(i + 1));
+    let face = match find_face(face_arg) {
+        Ok(f) => f,
+        Err(e) => {
+            eprintln!("ERROR: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let mut now = clock::now_in("");
+    if let Some(t) = opt("--time") {
+        match t.parse::<jiff::civil::Time>() {
+            Ok(time) => now = now.with().time(time).build().unwrap_or(now),
+            Err(e) => {
+                eprintln!("ERROR: --time {t}: {e}");
+                return ExitCode::FAILURE;
+            }
+        }
+    }
+    let scale = opt("--scale").and_then(|s| s.parse::<f32>().ok()).unwrap_or(2.0);
+    let c = ClockCfg { seconds: true, ..ClockCfg::default() };
+    let tokens = clock::tokens(&now, &c);
+    let mut svg = String::new();
+    render::Renderer::fill(&face, &c, &tokens, &mut svg);
+    let mut renderer = render::Renderer::new();
+    match renderer.render(&face, &svg, scale).map(|p| p.save_png(out)) {
+        Ok(Ok(())) => {
+            println!("Saved {out}");
+            ExitCode::SUCCESS
+        }
+        Ok(Err(e)) => {
+            eprintln!("ERROR: could not write {out}: {e}");
+            ExitCode::FAILURE
+        }
+        Err(e) => {
+            eprintln!("ERROR: {e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// Developer helper: write the app icon as .ico and PNGs (used for installers and bundles).
+fn export_icons(dir: Option<&String>) -> ExitCode {
+    let dir = PathBuf::from(dir.map(String::as_str).unwrap_or("assets/icons"));
+    let _ = std::fs::create_dir_all(&dir);
+    let mut entries = Vec::new();
+    for px in [16u32, 24, 32, 48, 64, 128, 256, 512, 1024] {
+        let png = render::render_static(render::ICON_SVG, px).encode_png().expect("png");
+        let _ = std::fs::write(dir.join(format!("icon-{px}.png")), &png);
+        if px <= 256 {
+            entries.push((px, png));
+        }
+    }
+    // ICO files can hold PNG images directly.
+    let mut ico = vec![0, 0, 1, 0, entries.len() as u8, 0];
+    let mut offset = 6 + 16 * entries.len() as u32;
+    for (px, png) in &entries {
+        let b = if *px >= 256 { 0 } else { *px as u8 };
+        ico.extend_from_slice(&[b, b, 0, 0, 1, 0, 32, 0]);
+        ico.extend_from_slice(&(png.len() as u32).to_le_bytes());
+        ico.extend_from_slice(&offset.to_le_bytes());
+        offset += png.len() as u32;
+    }
+    entries.iter().for_each(|(_, png)| ico.extend_from_slice(png));
+    let _ = std::fs::write(dir.join("icon.ico"), ico);
+    println!("Wrote icons to {}", dir.display());
+    ExitCode::SUCCESS
+}

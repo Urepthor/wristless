@@ -1,0 +1,382 @@
+//! The clock process: one small transparent window per clock, a tray icon, and a loop that wakes
+//! once per second, fills in the face, and redraws only when the result actually changed.
+
+use std::time::{Duration, Instant, SystemTime};
+
+use tray_icon::TrayIconEvent;
+use tray_icon::menu::MenuEvent;
+use winit::application::ApplicationHandler;
+use winit::dpi::PhysicalPosition;
+use winit::event::{ElementState, MouseButton, StartCause, WindowEvent};
+use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
+use winit::window::{Window, WindowButtons, WindowId, WindowLevel};
+
+use crate::config::{ClockCfg, Config, HourFormat, Mode, Paths, State, mtime};
+use crate::face::{self, Library};
+use crate::platform::{self, Surface};
+use crate::render::Renderer;
+use crate::{clock, menu, tray, util};
+
+pub enum UserEvent {
+    Menu(MenuEvent),
+    Tray(TrayIconEvent),
+}
+
+struct Widget {
+    id: String,
+    window: Window,
+    surface: Surface,
+    applied: ClockCfg,
+    last_svg: String,
+    last_scale: f32,
+    needs_placement: bool,
+}
+
+struct App {
+    paths: Paths,
+    cfg: Config,
+    cfg_mtime: Option<SystemTime>,
+    state: State,
+    state_dirty: Option<Instant>,
+    lib: Library,
+    faces_fp: u64,
+    renderer: Renderer,
+    widgets: Vec<Widget>,
+    tray: tray::Tray,
+    hidden_for_fullscreen: bool,
+    started: bool,
+}
+
+pub fn run() {
+    let paths = Paths::get();
+    face::ensure_faces_dir(&paths.faces);
+
+    let mut builder = EventLoop::<UserEvent>::with_user_event();
+    #[cfg(target_os = "macos")]
+    {
+        use winit::platform::macos::{ActivationPolicy, EventLoopBuilderExtMacOS};
+        builder.with_activation_policy(ActivationPolicy::Accessory);
+    }
+    let event_loop = builder.build().expect("could not start the event loop");
+    let proxy: EventLoopProxy<UserEvent> = event_loop.create_proxy();
+    let p = proxy.clone();
+    MenuEvent::set_event_handler(Some(std::sync::Arc::new(move |e| drop(p.send_event(UserEvent::Menu(e))))));
+    TrayIconEvent::set_event_handler(Some(move |e| drop(proxy.send_event(UserEvent::Tray(e)))));
+
+    let cfg = Config::load(&paths.settings).unwrap_or_else(|e| {
+        eprintln!("{e}");
+        Config::default()
+    });
+    if !paths.settings.exists() {
+        let _ = cfg.save(&paths.settings);
+    }
+    let mut app = App {
+        cfg_mtime: mtime(&paths.settings),
+        state: State::load(&paths.state),
+        state_dirty: None,
+        lib: Library::load(&paths.faces),
+        faces_fp: Library::fingerprint(&paths.faces),
+        renderer: Renderer::new(),
+        widgets: Vec::new(),
+        tray: tray::Tray::new(),
+        hidden_for_fullscreen: false,
+        started: false,
+        cfg,
+        paths,
+    };
+    util::apply_autostart(app.cfg.start_with_system);
+    let _ = event_loop.run_app(&mut app);
+}
+
+fn level(mode: Mode) -> WindowLevel {
+    match mode {
+        Mode::Floating => WindowLevel::AlwaysOnTop,
+        Mode::Desktop => WindowLevel::AlwaysOnBottom,
+    }
+}
+
+fn next_second() -> Instant {
+    let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default();
+    Instant::now() + Duration::from_nanos(1_000_000_000 - now.subsec_nanos() as u64) + Duration::from_millis(3)
+}
+
+impl App {
+    fn create_widget(&mut self, el: &ActiveEventLoop, c: &ClockCfg) {
+        let mut attrs = Window::default_attributes()
+            .with_title("Wristless")
+            .with_decorations(false)
+            .with_resizable(false)
+            .with_enabled_buttons(WindowButtons::empty())
+            .with_active(false)
+            .with_window_level(level(c.mode));
+        #[cfg(windows)]
+        {
+            use winit::platform::windows::WindowAttributesExtWindows;
+            attrs = attrs.with_skip_taskbar(true);
+        }
+        #[cfg(all(unix, not(target_os = "macos")))]
+        {
+            use winit::platform::x11::{WindowAttributesExtX11, WindowType};
+            attrs = attrs.with_x11_window_type(vec![WindowType::Utility]);
+        }
+        let saved = self.state.positions.get(&c.id).copied();
+        let on_screen = saved.is_some_and(|[x, y]| {
+            el.available_monitors().any(|m| {
+                let (p, s) = (m.position(), m.size());
+                x + 40 > p.x && y + 20 > p.y && x < p.x + s.width as i32 - 40 && y < p.y + s.height as i32 - 20
+            })
+        });
+        if let (Some([x, y]), true) = (saved, on_screen) {
+            attrs = attrs.with_position(PhysicalPosition::new(x, y));
+        }
+        match platform::create_window(el, attrs) {
+            Ok((window, surface)) => {
+                let mut w = Widget {
+                    id: c.id.clone(),
+                    window,
+                    surface,
+                    applied: c.clone(),
+                    last_svg: String::new(),
+                    last_scale: 0.0,
+                    needs_placement: !on_screen,
+                };
+                Self::apply_window_flags(&mut w, c);
+                self.widgets.push(w);
+            }
+            Err(e) => eprintln!("could not create a clock window: {e}"),
+        }
+    }
+
+    fn apply_window_flags(w: &mut Widget, c: &ClockCfg) {
+        w.window.set_window_level(level(c.mode));
+        let _ = w.window.set_cursor_hittest(!c.click_through);
+        platform::set_pinned(&w.window, c.mode == Mode::Desktop);
+        w.surface.after_window_change(&w.window);
+    }
+
+    /// Make the windows match the settings: create, update or remove clocks.
+    fn reconcile(&mut self, el: &ActiveEventLoop) {
+        self.widgets.retain(|w| self.cfg.clock(&w.id).is_some());
+        for c in self.cfg.clocks.clone() {
+            match self.widgets.iter_mut().find(|w| w.id == c.id) {
+                Some(w) => {
+                    if w.applied.mode != c.mode || w.applied.click_through != c.click_through {
+                        Self::apply_window_flags(w, &c);
+                    }
+                    w.applied = c;
+                    w.last_svg.clear();
+                }
+                None => self.create_widget(el, &c),
+            }
+        }
+        self.tray.set_menu(menu::tray_items(&self.cfg, &self.lib));
+    }
+
+    fn render(&mut self, i: usize) {
+        let w = &mut self.widgets[i];
+        let Some(c) = self.cfg.clock(&w.id) else { return };
+        let face = self.lib.get(&c.face);
+        let tokens = clock::tokens(&clock::now_in(&c.timezone), c);
+        let mut svg = String::with_capacity(w.last_svg.capacity().max(1024));
+        Renderer::fill(face, c, &tokens, &mut svg);
+        let scale = c.scale.clamp(0.25, 4.0) * w.window.scale_factor() as f32;
+        if svg == w.last_svg && scale == w.last_scale {
+            return; // nothing visible changed: skip the render entirely
+        }
+        let pixmap = match self.lib.error_for(&c.face) {
+            Some(err) => self.renderer.error_badge(&c.face, err, scale),
+            None => self.renderer.render(face, &svg, scale).unwrap_or_else(|e| self.renderer.error_badge(&face.id, &e, scale)),
+        };
+        let (pw, ph) = (pixmap.width() as i32, pixmap.height() as i32);
+        w.surface.present(&w.window, pixmap, !c.click_through);
+        w.last_svg = svg;
+        w.last_scale = scale;
+        if w.needs_placement {
+            w.needs_placement = false;
+            let index = i as i32;
+            let w = &self.widgets[i];
+            if let Some(m) = w.window.primary_monitor().or_else(|| w.window.current_monitor()) {
+                let (p, s, f) = (m.position(), m.size(), m.scale_factor());
+                let margin = (32.0 * f) as i32;
+                let x = p.x + s.width as i32 - pw - margin;
+                let y = p.y + margin + index * (ph + margin / 2);
+                w.window.set_outer_position(PhysicalPosition::new(x, y));
+            }
+        }
+    }
+
+    fn tick(&mut self, el: &ActiveEventLoop) {
+        // Settings changed on disk (Settings window, or a hand edit)?
+        let mt = mtime(&self.paths.settings);
+        if mt != self.cfg_mtime {
+            self.cfg_mtime = mt;
+            if let Ok(cfg) = Config::load(&self.paths.settings)
+                && cfg != self.cfg
+            {
+                let autostart_changed = cfg.start_with_system != self.cfg.start_with_system;
+                self.cfg = cfg;
+                if autostart_changed {
+                    util::apply_autostart(self.cfg.start_with_system);
+                }
+                self.reconcile(el);
+            }
+        }
+        // A face was added or edited?
+        let fp = Library::fingerprint(&self.paths.faces);
+        if fp != self.faces_fp {
+            self.faces_fp = fp;
+            self.lib = Library::load(&self.paths.faces);
+            self.widgets.iter_mut().for_each(|w| w.last_svg.clear());
+            self.tray.set_menu(menu::tray_items(&self.cfg, &self.lib));
+        }
+        // Get out of the way of fullscreen games, videos and presentations.
+        let hide = self.cfg.hide_when_fullscreen && platform::fullscreen_app_running();
+        if hide != self.hidden_for_fullscreen {
+            self.hidden_for_fullscreen = hide;
+            for w in &mut self.widgets {
+                if w.applied.mode == Mode::Floating {
+                    w.window.set_visible(!hide);
+                    w.surface.after_window_change(&w.window);
+                }
+            }
+        }
+        for i in 0..self.widgets.len() {
+            self.render(i);
+        }
+        platform::maintain();
+        if self.state_dirty.is_some_and(|t| t.elapsed() > Duration::from_millis(800)) {
+            self.state_dirty = None;
+            let _ = self.state.save(&self.paths.state);
+        }
+    }
+
+    fn save_cfg(&mut self, el: &ActiveEventLoop) {
+        let _ = self.cfg.save(&self.paths.settings);
+        self.cfg_mtime = mtime(&self.paths.settings);
+        self.reconcile(el);
+        self.tick(el);
+    }
+
+    fn on_menu(&mut self, el: &ActiveEventLoop, id: &str) {
+        let parts: Vec<&str> = id.split(':').collect();
+        match parts.as_slice() {
+            ["app", "quit"] => el.exit(),
+            ["app", "settings"] => util::open_settings(self.cfg.clocks.first().map(|c| c.id.as_str())),
+            ["app", "faces"] => util::open_path(&self.paths.faces.to_string_lossy()),
+            ["app", "github"] => util::open_path("https://github.com/Urepthor/wristless"),
+            ["app", "new"] => {
+                let template = self.cfg.clocks.last().cloned();
+                self.cfg.add_clock(template.as_ref());
+                self.save_cfg(el);
+            }
+            ["app", "unlock"] => {
+                self.cfg.clocks.iter_mut().for_each(|c| {
+                    c.click_through = false;
+                    c.locked = false;
+                });
+                self.save_cfg(el);
+            }
+            ["app", "autostart"] => {
+                self.cfg.start_with_system = !self.cfg.start_with_system;
+                util::apply_autostart(self.cfg.start_with_system);
+                self.save_cfg(el);
+            }
+            ["clk", cid, action, rest @ ..] => {
+                let cid = cid.to_string();
+                if *action == "settings" {
+                    return util::open_settings(Some(&cid));
+                }
+                if *action == "dup" {
+                    let template = self.cfg.clock(&cid).cloned();
+                    let new_id = self.cfg.add_clock(template.as_ref());
+                    // Offset the copy so it doesn't sit exactly on top of the original.
+                    if let Some([x, y]) = self.state.positions.get(&cid).copied() {
+                        self.state.positions.insert(new_id, [x + 40, y + 40]);
+                    }
+                    return self.save_cfg(el);
+                }
+                if *action == "remove" {
+                    self.cfg.clocks.retain(|c| c.id != cid);
+                    return self.save_cfg(el);
+                }
+                let Some(c) = self.cfg.clock_mut(&cid) else { return };
+                match (*action, rest) {
+                    ("top", _) => c.mode = Mode::Floating,
+                    ("desk", _) => c.mode = Mode::Desktop,
+                    ("lock", _) => c.locked = !c.locked,
+                    ("through", _) => c.click_through = !c.click_through,
+                    ("secs", _) => c.seconds = !c.seconds,
+                    ("h12", _) => c.hour_format = if c.hour_format == HourFormat::H12 { HourFormat::H24 } else { HourFormat::H12 },
+                    ("face", [f]) => c.face = f.to_string(),
+                    ("size", [p]) => c.scale = p.parse::<f32>().unwrap_or(100.0) / 100.0,
+                    _ => return,
+                }
+                self.save_cfg(el);
+            }
+            _ => {}
+        }
+    }
+}
+
+impl ApplicationHandler<UserEvent> for App {
+    fn new_events(&mut self, el: &ActiveEventLoop, cause: StartCause) {
+        if matches!(cause, StartCause::ResumeTimeReached { .. }) {
+            self.tick(el);
+            el.set_control_flow(ControlFlow::WaitUntil(next_second()));
+        }
+    }
+
+    fn resumed(&mut self, el: &ActiveEventLoop) {
+        if self.started {
+            return;
+        }
+        self.started = true;
+        self.reconcile(el);
+        self.tick(el);
+        el.set_control_flow(ControlFlow::WaitUntil(next_second()));
+    }
+
+    fn user_event(&mut self, el: &ActiveEventLoop, event: UserEvent) {
+        match event {
+            UserEvent::Menu(e) => self.on_menu(el, &e.id.0),
+            UserEvent::Tray(TrayIconEvent::DoubleClick { .. }) => util::open_settings(self.cfg.clocks.first().map(|c| c.id.as_str())),
+            UserEvent::Tray(_) => {}
+        }
+    }
+
+    fn window_event(&mut self, el: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
+        let Some(i) = self.widgets.iter().position(|w| w.window.id() == id) else { return };
+        let Some(c) = self.cfg.clock(&self.widgets[i].id).cloned() else { return };
+        match event {
+            WindowEvent::MouseInput { state: ElementState::Pressed, button: MouseButton::Left, .. } if !c.locked => {
+                let _ = self.widgets[i].window.drag_window();
+            }
+            WindowEvent::MouseInput { state: ElementState::Released, button: MouseButton::Right, .. } => {
+                let m = menu::build(&menu::clock_items(&c, &self.lib));
+                platform::show_context_menu(&self.widgets[i].window, &m);
+            }
+            WindowEvent::Moved(p) => {
+                self.state.positions.insert(c.id.clone(), [p.x, p.y]);
+                self.state_dirty = Some(Instant::now());
+            }
+            WindowEvent::ScaleFactorChanged { .. } => {
+                self.widgets[i].last_scale = 0.0;
+                self.render(i);
+            }
+            WindowEvent::Resized(_) => {
+                let w = &mut self.widgets[i];
+                w.surface.resized(&w.window);
+            }
+            WindowEvent::RedrawRequested => {
+                let w = &mut self.widgets[i];
+                w.surface.redraw(&w.window);
+            }
+            _ => {}
+        }
+        let _ = el;
+    }
+
+    fn exiting(&mut self, _el: &ActiveEventLoop) {
+        let _ = self.state.save(&self.paths.state);
+    }
+}

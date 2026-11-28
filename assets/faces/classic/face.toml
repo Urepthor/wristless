@@ -1,0 +1,8 @@
+name = "Classic"
+author = "Wristless"
+description = "An analog dial with a sweeping red second hand and a date window."
+
+[vars]
+bg = { type = "color", default = "#f4f1ea", label = "Dial" }
+fg = { type = "color", default = "#1d1f24", label = "Hands & ticks" }
+accent = { type = "color", default = "#d8432f", label = "Second hand" }

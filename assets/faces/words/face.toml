@@ -1,0 +1,8 @@
+name = "Words"
+author = "Wristless"
+description = "Tells the time the way people say it: \"it's twenty past four\"."
+
+[vars]
+bg = { type = "color", default = "#101318", label = "Background" }
+fg = { type = "color", default = "#ffffff", label = "Text" }
+accent = { type = "color", default = "#c77dff", label = "Hour" }

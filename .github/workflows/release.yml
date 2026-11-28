@@ -1,0 +1,115 @@
+name: Release
+
+# Push a tag like v0.1.0 to build installers for every platform and publish a GitHub Release.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release --locked
+      - name: Build installer and portable exe
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart("v")
+          if ($version -notmatch '^\d') { $version = "0.0.0" }
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DAppVersion=$version" packaging\windows\wristless.iss
+          Copy-Item target\release\wristless.exe dist\Wristless-Portable.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/*
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+      - name: Build a universal app bundle and disk image
+        run: |
+          cargo build --release --locked --target aarch64-apple-darwin
+          cargo build --release --locked --target x86_64-apple-darwin
+          VERSION="${GITHUB_REF_NAME#v}"; [[ "$VERSION" =~ ^[0-9] ]] || VERSION=0.0.0
+          APP=dist/Wristless.app
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          lipo -create -output "$APP/Contents/MacOS/wristless" \
+            target/aarch64-apple-darwin/release/wristless target/x86_64-apple-darwin/release/wristless
+          sed "s/VERSION/$VERSION/g" packaging/macos/Info.plist > "$APP/Contents/Info.plist"
+          ICONSET=dist/AppIcon.iconset; mkdir -p "$ICONSET"
+          for s in 16 32 128 256 512; do
+            cp "assets/icons/icon-$s.png" "$ICONSET/icon_${s}x${s}.png"
+            cp "assets/icons/icon-$((s * 2)).png" "$ICONSET/icon_${s}x${s}@2x.png"
+          done
+          iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
+          codesign --force --deep -s - "$APP"
+          mkdir dist/dmg && cp -R "$APP" dist/dmg/ && ln -s /Applications dist/dmg/Applications
+          hdiutil create -volname Wristless -srcfolder dist/dmg -ov -format UDZO dist/Wristless-macOS.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: dist/Wristless-macOS.dmg
+
+  linux:
+    runs-on: ubuntu-22.04 # older glibc = runs on more distributions
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release --locked
+      - name: Build AppImage, .deb and tarball
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"; [[ "$VERSION" =~ ^[0-9] ]] || VERSION=0.0.0
+          mkdir -p dist
+
+          P=build/deb
+          mkdir -p $P/DEBIAN $P/usr/bin $P/usr/share/applications $P/usr/share/icons/hicolor/256x256/apps
+          cp target/release/wristless $P/usr/bin/
+          cp packaging/linux/wristless.desktop $P/usr/share/applications/
+          cp assets/icons/icon-256.png $P/usr/share/icons/hicolor/256x256/apps/wristless.png
+          printf '%s\n' "Package: wristless" "Version: $VERSION" "Architecture: amd64" \
+            "Maintainer: Urepthor <urepthor@users.noreply.github.com>" \
+            "Homepage: https://github.com/Urepthor/wristless" \
+            "Depends: libc6, libegl1 | libgl1" \
+            "Description: A tiny desktop clock with custom watch faces" > $P/DEBIAN/control
+          dpkg-deb --build --root-owner-group $P dist/wristless_amd64.deb
+
+          A=build/Wristless.AppDir
+          mkdir -p $A/usr/bin
+          cp target/release/wristless $A/usr/bin/
+          cp packaging/linux/wristless.desktop $A/
+          cp assets/icons/icon-256.png $A/wristless.png
+          ln -s usr/bin/wristless $A/AppRun
+          wget -q https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool-x86_64.AppImage
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool-x86_64.AppImage $A dist/Wristless-x86_64.AppImage
+
+          tar -C target/release -czf dist/wristless-linux-x86_64.tar.gz wristless
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/*
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          generate_release_notes: true

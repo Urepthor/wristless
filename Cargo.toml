@@ -1,0 +1,48 @@
+[package]
+name = "wristless"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+description = "A tiny, beautiful desktop clock with AI-friendly custom watch faces."
+license = "MIT"
+repository = "https://github.com/Urepthor/wristless"
+homepage = "https://github.com/Urepthor/wristless"
+readme = "README.md"
+keywords = ["clock", "widget", "desktop", "watchface"]
+categories = ["gui"]
+
+[dependencies]
+auto-launch = "0.6.0"
+dirs = "7.0.0"
+eframe = { version = "0.37.0", default-features = false, features = ["glow", "default_fonts", "clipboard", "x11", "wayland"] }
+jiff = "1.0.3"
+resvg = "0.50.0"
+serde = { version = "1.0.229", features = ["derive"] }
+toml = { version = "1.2.3", features = ["preserve_order"] }
+tray-icon = { version = "0.27.0", default-features = false, features = ["ksni"] }
+winit = "0.30.13"
+
+[target.'cfg(not(windows))'.dependencies]
+glow = "0.17"
+glutin = "0.32"
+glutin-winit = "0.5"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_UI_Shell",
+  
+  "Win32_System_Console",
+] }
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

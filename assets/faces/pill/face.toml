@@ -1,0 +1,8 @@
+name = "Pill"
+author = "Wristless"
+description = "A compact pill, made for floating on top of your apps."
+
+[vars]
+bg = { type = "color", default = "#11141c", label = "Background" }
+fg = { type = "color", default = "#f2f4f8", label = "Text" }
+accent = { type = "color", default = "#5fd39a", label = "Accent" }
