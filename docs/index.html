@@ -72,6 +72,7 @@
     { "@type": "Question", "name": "How do I update Wristless?", "acceptedAnswer": { "@type": "Answer", "text": "Wristless checks for new versions about once a day. When one is available, an Update item appears in the right-click and tray menus (never a popup); one click downloads, verifies and installs it." } },
     { "@type": "Question", "name": "Will it get in the way of games?", "acceptedAnswer": { "@type": "Answer", "text": "No. Wristless never takes focus. During fullscreen games, videos and presentations (exclusive or borderless), clocks on that screen hide or pause." } },
     { "@type": "Question", "name": "Can I check the time while playing a fullscreen game?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Press Ctrl+Alt+W (configurable) to show your clocks on top of any fullscreen or borderless game without leaving it. Tap to toggle, or hold to show them only while held." } },
+    { "@type": "Question", "name": "Does Wristless work on Mac and Linux?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, but the macOS and Linux versions are experimental. Windows is the main platform and gets the most testing; on macOS and Linux some features work differently or are missing." } },
     { "@type": "Question", "name": "Can I make my own watch face?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. A watch face is two small text files: an SVG image with placeholders like {time}, and a settings file. Ask any AI chatbot using the built-in prompt, or follow the hand-made guide. Faces can use conditions, colour blending and countdowns." } }
   ]
 }
@@ -104,7 +105,7 @@
         <a class="btn primary" id="main-download" href="https://github.com/Urepthor/wristless/releases/latest">⬇&nbsp; Download Wristless</a>
         <a class="btn" href="#download">Other platforms</a>
       </div>
-      <p class="small" id="version-line">Free for Windows, macOS and Linux · MIT licensed · No account, no ads, no tracking</p>
+      <p class="small" id="version-line">Free for Windows (macOS and Linux experimental) · MIT licensed · No account, no ads, no tracking</p>
     </div>
     <div class="art" aria-hidden="true">
       <img class="a1" src="faces/sky.png" alt="" width="450" height="300" fetchpriority="high">
@@ -147,18 +148,19 @@
         <details><summary>"Windows protected your PC"?</summary>New apps show this until they're code-signed. Click <b>More info</b> → <b>Run anyway</b>. The code is open for anyone to check.</details>
       </div>
       <div class="card" data-os="mac">
-        <h3>macOS 11+</h3>
+        <h3>macOS 11+ <span class="badge">Experimental</span></h3>
         <a class="btn primary" href="https://github.com/Urepthor/wristless/releases/latest/download/Wristless-macOS.dmg">Download for Mac</a>
         <p class="small">One app for Intel and Apple Silicon. Open the .dmg and drag Wristless to Applications.</p>
         <details><summary>"Apple could not verify…"?</summary>Open <b>System Settings → Privacy &amp; Security</b> and click <b>Open Anyway</b>.</details>
       </div>
       <div class="card" data-os="linux">
-        <h3>Linux</h3>
+        <h3>Linux <span class="badge">Experimental</span></h3>
         <a class="btn primary" href="https://github.com/Urepthor/wristless/releases/latest/download/Wristless-x86_64.AppImage">AppImage (any distro)</a>
         <a class="btn" href="https://github.com/Urepthor/wristless/releases/latest/download/wristless_amd64.deb">.deb (Debian, Ubuntu, Mint)</a>
-        <details><summary>Notes for Linux</summary>Make the AppImage executable, then double-click it. The tray icon needs a StatusNotifier tray (built into KDE, XFCE, Cinnamon and Ubuntu). macOS and Linux versions are previews.</details>
+        <details><summary>Notes for Linux</summary>Make the AppImage executable, then double-click it. The tray icon needs a StatusNotifier tray (built into KDE, XFCE, Cinnamon and Ubuntu).</details>
       </div>
     </div>
+    <p class="note small">macOS and Linux versions are experimental: they're tested less than Windows and some features behave differently or are missing. Please <a href="https://github.com/Urepthor/wristless/issues">report anything that doesn't work</a>.</p>
     <p class="small" style="margin-top:16px">All versions and release notes: <a href="https://github.com/Urepthor/wristless/releases">GitHub Releases</a> · <a href="https://github.com/Urepthor/wristless/blob/main/CHANGELOG.md">What's new</a></p>
   </section>
 
@@ -210,6 +212,7 @@
     <details><summary>Can I check the time while I'm in a game?</summary><p>Yes. Press <b>Ctrl+Alt+W</b> and your clocks appear on top of the game, fullscreen or borderless, without taking focus away from it. Tap to switch them on and off, or hold the keys to show them only while held. Pick your own keys or mode in <b>Settings → Behaviour</b>.</p></details>
     <details><summary>Can a downloaded watch face harm my computer?</summary><p>No. Faces are drawn as images. Scripts, web content and remote files are ignored, and face logic can only do simple calculations with the clock's own values.</p></details>
     <details><summary>How do I update?</summary><p>Wristless checks for new versions about once a day. When one is out, an <b>Update to …</b> item appears at the top of the right-click and tray menus. There are no popups. One click downloads it, checks it against GitHub's fingerprint, installs it and restarts the clock. On macOS and Linux packages it opens the download page instead.</p></details>
+    <details><summary>Does it work on Mac and Linux?</summary><p>Yes, but those versions are experimental. Windows is the main platform and gets the most testing. On macOS and Linux some things work differently: on Linux the clock has no right-click menu (use the tray icon), and on GNOME with Wayland a clock can't stay on top or be pinned to the desktop. If something doesn't work, please <a href="https://github.com/Urepthor/wristless/issues">report it</a>.</p></details>
     <details><summary>A clock ended up somewhere I can't reach it.</summary><p>Choose <b>Bring all clocks back to center</b> from the tray icon (or Settings → Behaviour). Wristless also moves clocks back on screen automatically when a monitor is unplugged.</p></details>
     <details><summary>Where can I report a bug or suggest a feature?</summary><p>On <a href="https://github.com/Urepthor/wristless/issues">GitHub Issues</a>.</p></details>
   </section>
@@ -231,8 +234,8 @@
   ua = ua.toLowerCase();
   var base = "https://github.com/Urepthor/wristless/releases/latest/download/";
   var pick = /win/.test(ua) ? ["windows", "Wristless-Setup.exe", "Download for Windows"]
-           : /mac|iphone|ipad/.test(ua) ? ["mac", "Wristless-macOS.dmg", "Download for macOS"]
-           : /linux|x11/.test(ua) && !/android/.test(ua) ? ["linux", "Wristless-x86_64.AppImage", "Download for Linux"]
+           : /mac|iphone|ipad/.test(ua) ? ["mac", "Wristless-macOS.dmg", "Download for macOS (experimental)"]
+           : /linux|x11/.test(ua) && !/android/.test(ua) ? ["linux", "Wristless-x86_64.AppImage", "Download for Linux (experimental)"]
            : null;
   if (pick) {
     var btn = document.getElementById("main-download");
@@ -246,7 +249,7 @@
     .then(function (rel) {
       if (rel && rel.tag_name) {
         document.getElementById("version-line").textContent =
-          "Latest version " + rel.tag_name + " · Free for Windows, macOS and Linux · MIT licensed · No account, no ads, no tracking";
+          "Latest version " + rel.tag_name + " · Free for Windows (macOS and Linux experimental) · MIT licensed · No account, no ads, no tracking";
       }
     })
     .catch(function () {});

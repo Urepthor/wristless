@@ -2,7 +2,7 @@
 
 <h1 align="center">Wristless</h1>
 
-<p align="center"><b>A tiny desktop clock for Windows, macOS and Linux.</b><br>
+<p align="center"><b>A tiny desktop clock for Windows, with experimental macOS and Linux versions.</b><br>
 Pin it to your desktop or float it on top of everything, pick a watch face, or have an AI design you a new one.</p>
 
 <p align="center">
@@ -24,13 +24,15 @@ Pin it to your desktop or float it on top of everything, pick a watch face, or h
 
 - **Two modes:** *pinned to the desktop* (it stays behind your windows, like part of the wallpaper, and stays visible when you press Win+D) or *always on top* (a small clock you can drag anywhere).
 - **Extremely light:** about **4 MB of memory** and close to **0% CPU**. Wristless only wakes up when the display needs to change. No browser engine, no runtime, nothing to install alongside it.
-- **Easy to install:** a 4.5 MB installer on Windows, a normal app on macOS, an AppImage on Linux.
+- **Easy to install:** a 4.5 MB installer on Windows, a normal app on macOS, an AppImage on Linux (macOS and Linux are experimental).
 - **Watch faces are just two small text files**, so you, or any AI chatbot, can make new ones in minutes. Faces can even make decisions: a sun by day and a moon at night, your own phrases for every hour, countdowns to anything.
 - Several clocks at once (for example one per time zone), click-through mode, and it hides automatically during fullscreen games and videos.
 - **Check the time mid-game:** press **Ctrl+Alt+W** (you can change it) to show your clocks over any fullscreen or borderless game without leaving it. Tap to switch them on and off, or hold to show them only while held.
 - Free, open source, and private: no account and no telemetry. Updates are one click from the menu, and never pop up.
 
 ## Install
+
+> **Note:** Windows is the main platform. The **macOS and Linux versions are experimental**: they get less testing, and some features work differently or are missing (see the notes below). If something doesn't work, please [open an issue](https://github.com/Urepthor/wristless/issues).
 
 ### Windows (10 and 11)
 
@@ -44,7 +46,7 @@ Prefer no installer? Download **[Wristless-Portable.exe](https://github.com/Urep
 
 To uninstall: **Settings → Apps → Installed apps → Wristless → Uninstall**.
 
-### macOS (11 Big Sur or newer, Intel and Apple Silicon)
+### macOS (experimental; 11 Big Sur or newer, Intel and Apple Silicon)
 
 1. Download **[Wristless-macOS.dmg](https://github.com/Urepthor/wristless/releases/latest/download/Wristless-macOS.dmg)**.
 2. Open it and drag **Wristless** into **Applications**.
@@ -52,7 +54,7 @@ To uninstall: **Settings → Apps → Installed apps → Wristless → Uninstall
 
 > **"Wristless can't be opened" / "Apple could not verify…"?** The app isn't notarized by Apple yet. Open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. If you're comfortable with Terminal, `xattr -dr com.apple.quarantine /Applications/Wristless.app` does the same.
 
-### Linux (x86-64)
+### Linux (experimental; x86-64)
 
 - **Any distribution:** download **[Wristless-x86_64.AppImage](https://github.com/Urepthor/wristless/releases/latest/download/Wristless-x86_64.AppImage)**, make it executable (right-click → Properties → *Allow executing*, or `chmod +x Wristless-x86_64.AppImage`) and double-click it.
 - **Debian / Ubuntu / Mint:** download **[wristless_amd64.deb](https://github.com/Urepthor/wristless/releases/latest/download/wristless_amd64.deb)** and open it, or run `sudo apt install ./wristless_amd64.deb`.
