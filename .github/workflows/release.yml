@@ -30,15 +30,47 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo build --release --locked
-      - name: Build installer and portable exe
+      # One program is both the installer and the app (see src/setup.rs), so there is a single file to sign.
+      - name: Collect the program
+        id: build
         shell: pwsh
         run: |
-          $version = "${{ github.ref_name }}".TrimStart("v")
-          if ($version -notmatch '^\d') { $version = "0.0.0" }
-          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
-          & $iscc "/DAppVersion=$version" packaging\windows\wristless.iss
-          Copy-Item target\release\wristless.exe dist\Wristless-Portable.exe
+          New-Item -ItemType Directory -Force unsigned, dist | Out-Null
+          Copy-Item target/release/wristless.exe unsigned/Wristless.exe
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      # Code signing by SignPath Foundation. Skipped until the repository variable
+      # SIGNPATH_ORGANIZATION_ID and the secret SIGNPATH_API_TOKEN are set up.
+      # Every release waits here until a project approver approves it on signpath.io.
+      - name: Upload the unsigned program for signing
+        id: unsigned
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-unsigned
+          path: unsigned/Wristless.exe
+      - name: Sign with SignPath
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'wristless' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          parameters: |
+            version: "${{ steps.build.outputs.version }}"
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 21000
+          output-artifact-directory: signed
+
+      - name: Name the downloads
+        shell: pwsh
+        run: |
+          $exe = if (Test-Path signed\Wristless.exe) { "signed\Wristless.exe" } else { "unsigned\Wristless.exe" }
+          Copy-Item $exe dist\Wristless-Setup.exe
+          Copy-Item $exe dist\Wristless-Portable.exe
       - uses: actions/upload-artifact@v4
         with:
           name: windows
@@ -131,6 +163,10 @@ jobs:
             echo
             echo "---"
             echo "**Downloads:** Windows: \`Wristless-Setup.exe\` (or \`Wristless-Portable.exe\`) · macOS: \`Wristless-macOS.dmg\` · Linux: \`Wristless-x86_64.AppImage\` or \`wristless_amd64.deb\`. Install help: [README](https://github.com/Urepthor/wristless#install)."
+            if [ -n "${{ vars.SIGNPATH_ORGANIZATION_ID }}" ]; then
+              echo
+              echo "Windows downloads are code-signed. Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). [Code signing policy](https://github.com/Urepthor/wristless#code-signing-policy)."
+            fi
           } >> notes.md
           cat notes.md
       - uses: actions/download-artifact@v4

@@ -381,11 +381,17 @@ pub fn sync_theme() {
 /// Put a "Wristless" shortcut in the Start menu (so it can be found with Windows Search),
 /// pointing at this copy of the program. Only rewritten when it would change.
 pub fn register_app() {
-    let (Ok(exe), Some(data)) = (std::env::current_exe(), dirs::data_dir()) else { return };
+    if let Ok(exe) = std::env::current_exe() {
+        register_app_at(&exe);
+    }
+}
+
+pub fn register_app_at(exe: &std::path::Path) {
+    let Some(data) = dirs::data_dir() else { return };
     let programs = data.join(r"Microsoft\Windows\Start Menu\Programs");
     let lnk = programs.join("Wristless.lnk");
     let tmp = std::env::temp_dir().join(format!("wristless-{}.lnk", std::process::id()));
-    let Ok(mut link) = mslnk::ShellLink::new(&exe) else { return };
+    let Ok(mut link) = mslnk::ShellLink::new(exe) else { return };
     link.set_name(Some("A tiny desktop clock".into()));
     link.set_working_dir(exe.parent().map(|p| p.to_string_lossy().to_string()));
     link.set_icon_location(Some(exe.to_string_lossy().to_string()));

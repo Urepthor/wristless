@@ -9,6 +9,12 @@ Watch faces can declare the oldest version they work with in `face.toml` (`requi
 
 ## [Unreleased]
 
+### Changed
+- The Windows installer is now built into Wristless itself instead of using Inno Setup:
+  `Wristless-Setup.exe` and `Wristless-Portable.exe` are the same program, and uninstalling runs
+  Wristless too. This makes it possible to code-sign everything with a single signature, which
+  Windows' Smart App Control needs before it lets an app run. Updating from 0.4 works as before.
+
 ## [0.4.0] - 2026-11-28
 
 ### Added

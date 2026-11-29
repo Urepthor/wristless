@@ -11,6 +11,8 @@ mod menu;
 mod platform;
 mod render;
 mod settings_ui;
+#[cfg(windows)]
+mod setup;
 mod shortcut;
 mod template;
 mod tray;
@@ -46,6 +48,15 @@ https://github.com/Urepthor/wristless/blob/main/assets/FACES.md
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    #[cfg(windows)]
+    {
+        if args.first().is_some_and(|a| a == "--uninstall") {
+            return setup::uninstall(&args);
+        }
+        if setup::wanted(&args) {
+            return setup::run(&args);
+        }
+    }
     let cli = !args.is_empty() && !matches!(args[0].as_str(), "--settings");
     if cli {
         platform::attach_console();

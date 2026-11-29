@@ -24,7 +24,7 @@ Pin it to your desktop or float it on top of everything, pick a watch face, or h
 
 - **Two modes:** *pinned to the desktop* (it stays behind your windows, like part of the wallpaper, and stays visible when you press Win+D) or *always on top* (a small clock you can drag anywhere).
 - **Extremely light:** about **4 MB of memory** and close to **0% CPU**. Wristless only wakes up when the display needs to change. No browser engine, no runtime, nothing to install alongside it.
-- **Easy to install:** a 4.5 MB installer on Windows, a normal app on macOS, an AppImage on Linux (macOS and Linux are experimental).
+- **Easy to install:** a single small download on Windows, a normal app on macOS, an AppImage on Linux (macOS and Linux are experimental).
 - **Watch faces are just two small text files**, so you, or any AI chatbot, can make new ones in minutes. Faces can even make decisions: a sun by day and a moon at night, your own phrases for every hour, countdowns to anything.
 - Several clocks at once (for example one per time zone), click-through mode, and it hides automatically during fullscreen games and videos.
 - **Check the time mid-game:** press **Ctrl+Alt+W** (you can change it) to show your clocks over any fullscreen or borderless game without leaving it. Tap to switch them on and off, or hold to show them only while held.
@@ -201,6 +201,19 @@ To publish a release (maintainers):
 3. Tag and push: `git tag -a vX.Y.Z -m "Wristless X.Y.Z" && git push origin vX.Y.Z`.
 
 GitHub Actions then checks that the tag, `Cargo.toml` and `CHANGELOG.md` agree, builds the installers for every platform, and publishes the release with the changelog section as its notes.
+
+## Privacy
+
+Wristless doesn't collect, store or send any personal information. There are no accounts, no analytics and no telemetry. The only network request it makes on its own is the update check: about once a day it asks GitHub's public API which release is the newest (GitHub sees an ordinary web request from your IP address, as with any website; see [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)). You can turn the check off in **Settings → About**. Downloading an update happens only when you click **Update**. Your settings and watch faces stay on your computer.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- Committers and reviewers: [Urepthor](https://github.com/Urepthor)
+- Approvers: [Urepthor](https://github.com/Urepthor)
+
+Only programs built by this repository's [GitHub Actions release workflow](.github/workflows/release.yml) from the published source code are signed, and every signing request is approved by hand. See [Privacy](#privacy) for what Wristless does and doesn't send over the network.
 
 ## License
 
