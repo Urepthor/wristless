@@ -42,6 +42,8 @@ Pin it to your desktop or float it on top of everything, pick a watch face, or h
 
 > **"Windows protected your PC"?** This message appears for new apps that aren't code-signed yet. Click **More info** → **Run anyway**. Wristless is open source, so you can read every line of code here.
 
+> **"An Application Control policy has blocked this file" (error 4551)?** That's **Smart App Control**, a Windows 11 feature that only runs apps with a known reputation or a code signature. Wristless isn't code-signed yet, so it can't run on PCs where Smart App Control is switched on, and there's no per-app exception. On a work or school PC, the block comes from your organisation's IT policy instead, so ask them.
+
 Prefer no installer? Download **[Wristless-Portable.exe](https://github.com/Urepthor/wristless/releases/latest/download/Wristless-Portable.exe)** and just run it.
 
 To uninstall: **Settings → Apps → Installed apps → Wristless → Uninstall**.
