@@ -9,11 +9,16 @@ Watch faces can declare the oldest version they work with in `face.toml` (`requi
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-29
+
 ### Changed
 - The Windows installer is now built into Wristless itself instead of using Inno Setup:
   `Wristless-Setup.exe` and `Wristless-Portable.exe` are the same program, and uninstalling runs
   Wristless too. This makes it possible to code-sign everything with a single signature, which
   Windows' Smart App Control needs before it lets an app run. Updating from 0.4 works as before.
+- The Windows download is a little bigger (under 8 MB), because the program is no longer compressed
+  inside a separate installer.
+- The README and website now say clearly that the macOS and Linux versions are experimental.
 
 ## [0.4.0] - 2026-11-28
 
@@ -103,7 +108,8 @@ First release.
 - `wristless --check-face` and `--render-face`.
 - Installers: Windows setup and portable exe, macOS universal `.dmg`, Linux AppImage and `.deb`.
 
-[Unreleased]: https://github.com/Urepthor/wristless/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/Urepthor/wristless/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/Urepthor/wristless/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Urepthor/wristless/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Urepthor/wristless/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Urepthor/wristless/compare/v0.1.0...v0.2.0
