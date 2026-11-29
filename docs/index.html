@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wristless: a free, tiny desktop clock widget with custom watch faces</title>
-<meta name="description" content="Wristless is a free, open-source desktop clock widget for Windows, macOS and Linux. Pin it to your desktop or keep it always on top, choose from 16 watch faces, or design your own with AI. Uses about 4 MB of memory.">
+<title>Wristless – Free Desktop Clock Widget for Windows 11, macOS &amp; Linux</title>
+<meta name="description" content="Wristless is a free, open-source desktop clock widget for Windows 11, Windows 10, macOS and Linux. Pin it to your desktop or keep it always on top, pick one of 16 watch faces or design your own with AI, and check the time over fullscreen games. About 4 MB of memory.">
 <meta name="keywords" content="desktop clock, clock widget, windows clock widget, always on top clock, desktop widget, watch faces, floating clock, 7 segment clock, solar system clock, free clock app">
 <link rel="canonical" href="https://urepthor.github.io/wristless/">
 <meta name="theme-color" content="#16203f">
@@ -36,12 +36,31 @@
   "url": "https://urepthor.github.io/wristless/",
   "downloadUrl": "https://github.com/Urepthor/wristless/releases/latest",
   "image": "https://urepthor.github.io/wristless/img/social.png",
-  "screenshot": "https://urepthor.github.io/wristless/faces/classic.png",
   "license": "https://opensource.org/licenses/MIT",
   "isAccessibleForFree": true,
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-  "codeRepository": "https://github.com/Urepthor/wristless"
+  "codeRepository": "https://github.com/Urepthor/wristless",
+  "screenshot": [
+    "https://urepthor.github.io/wristless/faces/classic.png",
+    "https://urepthor.github.io/wristless/faces/solar.png",
+    "https://urepthor.github.io/wristless/faces/sky.png",
+    "https://urepthor.github.io/wristless/faces/segment.png",
+    "https://urepthor.github.io/wristless/settings.png"
+  ],
+  "featureList": [
+    "Clock pinned to the desktop or always on top",
+    "16 built-in watch faces, including analog, flip, 7-segment, binary and a live solar system",
+    "Custom watch faces made by hand or with AI chatbots",
+    "Multiple clocks and time zones",
+    "Hides during fullscreen games; Ctrl+Alt+W shows the clock over the game",
+    "About 4 MB of memory and close to 0% CPU",
+    "One-click updates, no account and no telemetry"
+  ],
+  "author": { "@type": "Person", "name": "Urepthor", "url": "https://github.com/Urepthor" }
 }
+</script>
+<script type="application/ld+json">
+{ "@context": "https://schema.org", "@type": "WebSite", "name": "Wristless", "url": "https://urepthor.github.io/wristless/" }
 </script>
 <script type="application/ld+json">
 {
@@ -58,88 +77,7 @@
 }
 </script>
 
-<style>
-:root {
-  --bg: #0d1020; --bg2: #151a31; --card: #1a2040; --line: #2a3158;
-  --text: #eef0f8; --muted: #a3abc6; --accent: #8aa8ff; --accent2: #b48cff; --ok: #5fd39a;
-  --radius: 16px;
-}
-@media (prefers-color-scheme: light) {
-  :root { --bg: #f6f7fb; --bg2: #ffffff; --card: #ffffff; --line: #e3e6f0; --text: #161a2b; --muted: #59607a; --accent: #3e63dd; --accent2: #7b4fd6; }
-}
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body {
-  margin: 0; background: var(--bg); color: var(--text);
-  font: 17px/1.6 "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-}
-a { color: var(--accent); }
-img { max-width: 100%; height: auto; }
-.wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
-
-header.top { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(12px); background: color-mix(in srgb, var(--bg) 80%, transparent); border-bottom: 1px solid var(--line); }
-header.top .wrap { display: flex; align-items: center; gap: 18px; height: 60px; }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; color: var(--text); text-decoration: none; }
-.brand img { width: 30px; height: 30px; }
-nav.links { margin-left: auto; display: flex; gap: 20px; font-size: 15px; }
-nav.links a { color: var(--muted); text-decoration: none; }
-nav.links a:hover { color: var(--text); }
-@media (max-width: 720px) { nav.links a:not(.gh) { display: none; } }
-
-.hero { padding: 72px 0 40px; display: grid; grid-template-columns: 1.05fr 1fr; gap: 40px; align-items: center; }
-@media (max-width: 900px) { .hero { grid-template-columns: 1fr; padding-top: 44px; } }
-.hero h1 { font-size: clamp(36px, 5.2vw, 58px); line-height: 1.08; margin: 0 0 18px; letter-spacing: -0.02em; }
-.hero h1 span { background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.hero p.lead { font-size: 20px; color: var(--muted); margin: 0 0 28px; max-width: 34em; }
-.cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-.btn { display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 12px; font-weight: 600; text-decoration: none; border: 1px solid var(--line); color: var(--text); background: var(--card); }
-.btn.primary { background: linear-gradient(90deg, var(--accent), var(--accent2)); color: #fff; border: 0; box-shadow: 0 10px 30px -10px var(--accent); }
-.btn:hover { filter: brightness(1.08); }
-.small { font-size: 14px; color: var(--muted); }
-.hero .art { position: relative; min-height: 380px; }
-.hero .art img { position: absolute; filter: drop-shadow(0 18px 30px rgba(0,0,0,.35)); }
-.art .a1 { width: 64%; left: 0; top: 10px; }
-.art .a2 { width: 46%; right: 0; top: 0; }
-.art .a3 { width: 42%; left: 14%; top: 175px; }
-.art .a4 { width: 52%; right: 2%; top: 260px; }
-@media (max-width: 900px) { .hero .art { min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } .hero .art img { position: static; width: 100%; } }
-
-section { padding: 56px 0; }
-section h2 { font-size: clamp(26px, 3.4vw, 36px); margin: 0 0 10px; letter-spacing: -0.01em; }
-section p.sub { color: var(--muted); margin: 0 0 30px; max-width: 46em; }
-
-.grid { display: grid; gap: 18px; }
-.g3 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
-.card h3 { margin: 0 0 6px; font-size: 19px; }
-.card p { margin: 0; color: var(--muted); font-size: 15.5px; }
-.icon { font-size: 26px; display: block; margin-bottom: 10px; }
-
-.dl .card { display: flex; flex-direction: column; gap: 12px; }
-.dl .card .btn { justify-content: center; }
-.dl .card.me { outline: 2px solid var(--accent); }
-.dl details { font-size: 14px; color: var(--muted); }
-.dl summary { cursor: pointer; }
-
-.faces { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
-.face { background: linear-gradient(135deg, #222a4a, #16324a 60%, #2b2048); border-radius: var(--radius); padding: 18px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 12px; min-height: 230px; }
-.face img { max-height: 160px; width: auto; filter: drop-shadow(0 8px 16px rgba(0,0,0,.35)); }
-.face b { color: #fff; font-weight: 600; }
-.face span { color: #c9d0ea; font-size: 13.5px; text-align: center; }
-
-.steps { counter-reset: s; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-.steps .card { position: relative; padding-top: 52px; }
-.steps .card::before { counter-increment: s; content: counter(s); position: absolute; top: 18px; left: 22px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 14px; display: grid; place-items: center; }
-pre { background: #0a0d1a; color: #d8def3; border: 1px solid var(--line); border-radius: 12px; padding: 16px; overflow: auto; font: 13.5px/1.55 "Cascadia Mono", Consolas, Menlo, monospace; }
-code { font-family: "Cascadia Mono", Consolas, Menlo, monospace; font-size: .92em; }
-
-.faq details { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin-bottom: 10px; }
-.faq summary { cursor: pointer; font-weight: 600; }
-.faq details p { color: var(--muted); margin: 10px 0 0; }
-
-footer { border-top: 1px solid var(--line); padding: 30px 0 50px; color: var(--muted); font-size: 14px; }
-footer .wrap { display: flex; flex-wrap: wrap; gap: 18px; justify-content: space-between; }
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 
@@ -160,7 +98,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 18px; justify-content: space
 <div class="wrap">
   <section class="hero" aria-labelledby="title">
     <div>
-      <h1 id="title">A tiny desktop clock with <span>watch faces you design</span>.</h1>
+      <h1 id="title">A tiny desktop clock widget with <span>watch faces you design</span>.</h1>
       <p class="lead">Pin Wristless to your desktop or float it above your apps. Pick one of 16 watch faces, from a classic dial to the live solar system, or have an AI design you a new one in minutes. Free, open source, and it uses about 4&nbsp;MB of memory.</p>
       <div class="cta">
         <a class="btn primary" id="main-download" href="https://github.com/Urepthor/wristless/releases/latest">⬇&nbsp; Download Wristless</a>
@@ -169,7 +107,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 18px; justify-content: space
       <p class="small" id="version-line">Free for Windows, macOS and Linux · MIT licensed · No account, no ads, no tracking</p>
     </div>
     <div class="art" aria-hidden="true">
-      <img class="a1" src="faces/sky.png" alt="" width="450" height="300">
+      <img class="a1" src="faces/sky.png" alt="" width="450" height="300" fetchpriority="high">
       <img class="a2" src="faces/classic.png" alt="" width="330" height="330">
       <img class="a3" src="faces/vibes.png" alt="" width="540" height="285">
       <img class="a4" src="faces/segment.png" alt="" width="495" height="186">
@@ -186,6 +124,15 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 18px; justify-content: space
       <div class="card"><span class="icon">✨</span><h3>Design faces with AI</h3><p>A watch face is just two small text files. Copy the built-in prompt into ChatGPT, Claude or Gemini, describe the look you want, and save what it gives you.</p></div>
       <div class="card"><span class="icon">🧠</span><h3>Faces that think</h3><p>Show a sun by day and a moon at night, your own phrases for every hour, or a countdown to anything, with simple conditions and calculations. It's safe by design: faces can't run code.</p></div>
       <div class="card"><span class="icon">🎮</span><h3>Gamer-friendly</h3><p>It never steals focus. During fullscreen games, videos and presentations (exclusive or borderless), clocks on that screen step aside automatically, and <b>Ctrl+Alt+W</b> brings them back over the game whenever you want to check the time.</p></div>
+    </div>
+  </section>
+
+  <section id="guides" aria-labelledby="guides-title" style="padding-top:0">
+    <h2 id="guides-title" class="small" style="font-size:15px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)">Guides</h2>
+    <div class="related">
+      <a href="windows-11-desktop-clock/"><div class="card"><h3>A desktop clock for Windows 11</h3><p>Windows dropped desktop gadgets. Here's how to get a clock back on your desktop.</p></div></a>
+      <a href="clock-overlay-for-games/"><div class="card"><h3>See the time in fullscreen games</h3><p>One shortcut shows your clock over any game, without taking focus.</p></div></a>
+      <a href="ai-watch-faces/"><div class="card"><h3>Design a watch face with AI</h3><p>Describe a look, and ChatGPT, Claude or Gemini builds it in minutes.</p></div></a>
     </div>
   </section>
 
@@ -272,6 +219,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 18px; justify-content: space
 <footer>
   <div class="wrap">
     <span>Wristless · free &amp; open source (MIT)</span>
+    <span><a href="windows-11-desktop-clock/">Windows desktop clock</a> · <a href="clock-overlay-for-games/">Clock for games</a> · <a href="ai-watch-faces/">AI watch faces</a></span>
     <span><a href="https://github.com/Urepthor/wristless">Source code</a> · <a href="https://github.com/Urepthor/wristless/releases">Releases</a> · <a href="https://github.com/Urepthor/wristless/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/Urepthor/wristless/issues">Report a problem</a></span>
   </div>
 </footer>
