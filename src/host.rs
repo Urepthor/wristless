@@ -14,7 +14,7 @@ use winit::window::{Window, WindowButtons, WindowId, WindowLevel};
 use crate::config::{ClockCfg, Config, HourFormat, Mode, Paths, State, mtime};
 use crate::face::{self, Library};
 use crate::platform::{self, Surface};
-use crate::render::Renderer;
+use crate::render::{self, Renderer};
 use crate::{clock, menu, shortcut, tray, update, util};
 
 pub enum UserEvent {
@@ -38,6 +38,8 @@ struct Widget {
     needs_placement: bool,
     size: (u32, u32),
     fullscreen: Fullscreen,
+    /// Burn-in protection: border width and where the clock sits inside it (all 0 when off).
+    shift: (i32, i32, i32),
 }
 
 /// What a clock does while a fullscreen game, video or presentation covers its monitor.
@@ -182,6 +184,7 @@ impl App {
                     needs_placement: saved.is_none(),
                     size: (0, 0),
                     fullscreen: Fullscreen::No,
+                    shift: (0, 0, 0),
                 };
                 Self::apply_window_flags(&mut w, c);
                 self.widgets.push(w);
@@ -251,7 +254,15 @@ impl App {
             svg = format!("error: {e}"); // still lets "nothing changed" skip repeated renders
         }
         let scale = c.scale.clamp(0.25, 4.0) * w.window.scale_factor() as f32;
-        if svg == w.last_svg && scale == w.last_scale {
+        let shift = if self.cfg.burn_in_protection {
+            let r = (3.0 * scale).round().clamp(2.0, 12.0) as i32;
+            let minute = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_secs() / 60;
+            let (dx, dy) = render::pixel_shift(minute, r);
+            (r, dx, dy)
+        } else {
+            (0, 0, 0)
+        };
+        if svg == w.last_svg && scale == w.last_scale && shift == w.shift {
             return; // nothing visible changed: skip the render entirely
         }
         let pixmap = match (self.lib.error_for(&c.face), filled) {
@@ -259,6 +270,18 @@ impl App {
             (None, Err(e)) => self.renderer.error_badge(&face.id, &e, scale),
             (None, Ok(())) => self.renderer.render(face, &svg, scale).unwrap_or_else(|e| self.renderer.error_badge(&face.id, &e, scale)),
         };
+        let pixmap = if shift.0 > 0 { render::with_border(&pixmap, shift.0, (shift.1, shift.2)) } else { pixmap };
+        // Switching protection on or off grows or shrinks the border: keep the clock where it was.
+        // (Not on the first draw: a saved position already includes the border.)
+        if shift.0 != w.shift.0
+            && w.size != (0, 0)
+            && !w.needs_placement
+            && let Ok(p) = w.window.outer_position()
+        {
+            let d = w.shift.0 - shift.0;
+            w.window.set_outer_position(PhysicalPosition::new(p.x + d, p.y + d));
+        }
+        w.shift = shift;
         let (pw, ph) = (pixmap.width() as i32, pixmap.height() as i32);
         let size_changed = w.size != (pw as u32, ph as u32);
         w.size = (pw as u32, ph as u32);
@@ -468,6 +491,10 @@ impl App {
                     c.click_through = false;
                     c.locked = false;
                 });
+                self.save_cfg(el);
+            }
+            ["app", "burnin"] => {
+                self.cfg.burn_in_protection = !self.cfg.burn_in_protection;
                 self.save_cfg(el);
             }
             ["app", "autostart"] => {

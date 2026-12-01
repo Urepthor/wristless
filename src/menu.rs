@@ -94,6 +94,7 @@ pub fn tray_items(cfg: &Config, lib: &Library, update: &Status) -> Vec<Item> {
         act("app:settings", "Settings…"),
         act("app:faces", "Open faces folder…"),
         check("app:autostart", "Start with system", cfg.start_with_system),
+        check("app:burnin", "Burn-in protection (OLED screens)", cfg.burn_in_protection),
         act("app:github", "Help & updates (GitHub)"),
         Item::Sep,
         act("app:quit", "Quit Wristless"),

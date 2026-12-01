@@ -101,6 +101,8 @@ pub enum ShortcutMode {
 pub struct Config {
     pub start_with_system: bool,
     pub hide_when_fullscreen: bool,
+    /// Burn-in protection for OLED and plasma screens: every clock drifts a pixel each minute.
+    pub burn_in_protection: bool,
     /// Ask GitHub about once a day whether a newer version exists (shown only in the menus).
     pub check_for_updates: bool,
     /// Keyboard shortcut that shows every clock on top of everything, even fullscreen games,
@@ -118,6 +120,7 @@ impl Default for Config {
         Config {
             start_with_system: true,
             hide_when_fullscreen: true,
+            burn_in_protection: false,
             check_for_updates: true,
             shortcut: DEFAULT_SHORTCUT.into(),
             shortcut_mode: ShortcutMode::TapOrHold,

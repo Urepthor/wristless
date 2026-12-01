@@ -9,6 +9,14 @@ Watch faces can declare the oldest version they work with in `face.toml` (`requi
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-02
+
+### Added
+- **Burn-in protection** for OLED screens: every clock moves by one pixel each minute, a few pixels at
+  most, the "pixel shift" that OLED TVs and always-on watch screens use, so no edge of the clock stays
+  on the same pixels for long. Off by default; switch it on in Settings → Behaviour or the tray menu
+  (`burn_in_protection` in `settings.toml`).
+
 ## [0.5.0] - 2026-11-29
 
 ### Changed
@@ -108,7 +116,8 @@ First release.
 - `wristless --check-face` and `--render-face`.
 - Installers: Windows setup and portable exe, macOS universal `.dmg`, Linux AppImage and `.deb`.
 
-[Unreleased]: https://github.com/Urepthor/wristless/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/Urepthor/wristless/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/Urepthor/wristless/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/Urepthor/wristless/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Urepthor/wristless/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Urepthor/wristless/compare/v0.2.0...v0.3.0

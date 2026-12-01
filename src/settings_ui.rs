@@ -494,6 +494,8 @@ impl SettingsApp {
         ui.checkbox(&mut self.cfg.start_with_system, "Start Wristless when I log in");
         ui.checkbox(&mut self.cfg.hide_when_fullscreen, "Hide floating clocks during fullscreen games, videos and presentations")
             .on_hover_text("Works for exclusive and borderless fullscreen. When this is off, clocks stay visible but clicks pass through them, so they never get in the way of a game.");
+        ui.checkbox(&mut self.cfg.burn_in_protection, "Burn-in protection for OLED screens")
+            .on_hover_text("Moves every clock by one pixel each minute, a few pixels at most, the way OLED TVs and always-on watch screens do. You won't notice it, but no edge of the clock stays on the same pixels for long. A darker face and a lower background opacity help too.");
         ui.add_space(12.0);
         self.shortcut_ui(ui);
     }

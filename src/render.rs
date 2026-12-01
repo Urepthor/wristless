@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use resvg::tiny_skia::{Pixmap, Transform};
+use resvg::tiny_skia::{Pixmap, PixmapPaint, Transform};
 use resvg::usvg::{self, fontdb};
 
 use crate::config::ClockCfg;
@@ -124,6 +124,28 @@ impl Renderer {
 }
 
 /// Render a static, text-free SVG (the app icon) at `px` pixels wide.
+/// Burn-in protection, the "pixel shift" that OLED TVs and always-on watch displays use: the clock
+/// is drawn inside a transparent border of `r` pixels and moves one pixel per minute along a path
+/// that visits every spot of that (2r+1)² square and then walks back. So it never jumps, and no edge
+/// of the face lights the same pixels for long.
+pub fn pixel_shift(minute: u64, r: i32) -> (i32, i32) {
+    let n = (2 * r + 1) as u64;
+    let spots = n * n;
+    let k = minute % (2 * (spots - 1)).max(1);
+    let k = if k < spots { k } else { 2 * (spots - 1) - k };
+    let (row, col) = (k / n, k % n);
+    let col = if row % 2 == 1 { n - 1 - col } else { col };
+    (col as i32 - r, row as i32 - r)
+}
+
+/// `pixmap` with a transparent border of `r` pixels, drawn at `shift` from the middle.
+pub fn with_border(pixmap: &Pixmap, r: i32, (dx, dy): (i32, i32)) -> Pixmap {
+    let (w, h) = (pixmap.width() + 2 * r as u32, pixmap.height() + 2 * r as u32);
+    let mut out = Pixmap::new(w, h).expect("clock size");
+    out.draw_pixmap(r + dx, r + dy, pixmap.as_ref(), &PixmapPaint::default(), Transform::identity(), None);
+    out
+}
+
 pub fn render_static(svg: &str, px: u32) -> Pixmap {
     let tree = usvg::Tree::from_str(svg, &usvg::Options::default()).expect("static svg is valid");
     let s = px as f32 / tree.size().width();
@@ -186,5 +208,25 @@ mod bench {
             }
             println!("{id:8} parse {:?}  parse+render {:?}", parse, t.elapsed() / 50);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::pixel_shift;
+
+    #[test]
+    fn pixel_shift_visits_every_spot_one_pixel_at_a_time() {
+        let r = 3;
+        let mut seen = std::collections::HashSet::new();
+        let mut last = pixel_shift(0, r);
+        for minute in 0..200 {
+            let (x, y) = pixel_shift(minute, r);
+            assert!(x.abs() <= r && y.abs() <= r);
+            assert!((x - last.0).abs() + (y - last.1).abs() <= 1, "jumped at minute {minute}");
+            seen.insert((x, y));
+            last = (x, y);
+        }
+        assert_eq!(seen.len(), 49);
     }
 }
