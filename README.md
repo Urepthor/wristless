@@ -28,7 +28,7 @@ Pin it to your desktop or float it on top of everything, pick a watch face, or h
 - **Watch faces are just two small text files**, so you, or any AI chatbot, can make new ones in minutes. Faces can even make decisions: a sun by day and a moon at night, your own phrases for every hour, countdowns to anything.
 - Several clocks at once (for example one per time zone), click-through mode, and it hides automatically during fullscreen games and videos.
 - **Burn-in protection for OLED screens:** an optional, unnoticeable one-pixel-per-minute shift, as OLED TVs and always-on watch screens do.
-- **Check the time mid-game:** press **Ctrl+Alt+W** (you can change it) to show your clocks over any fullscreen or borderless game without leaving it. Tap to switch them on and off, or hold to show them only while held.
+- **Check the time mid-game:** press **Ctrl+Alt+W** (you can change it) to show your clocks over any fullscreen or borderless game without leaving it. Tap to switch them on and off, or hold to show them only while held. You can even keep a clock hidden until you press it.
 - Free, open source, and private: no account and no telemetry. Updates are one click from the menu, and never pop up.
 
 ## Install
@@ -155,6 +155,7 @@ scale = 1.0
 background_opacity = 0.8
 locked = false
 click_through = false
+only_with_shortcut = false  # true = hidden until you press the shortcut
 
 [clock.vars]              # colour overrides for this face
 accent = "#ff6a3d"
@@ -170,7 +171,7 @@ Add another `[[clock]]` block for each extra clock. Set the environment variable
 
 **Will it get in the way of games?** No. Wristless never takes keyboard or mouse focus. When a game, video or presentation goes fullscreen (exclusive or borderless) on a screen, floating clocks on that screen hide and pinned clocks there pause, so they use no CPU. Your other screens aren't affected. If you turn hiding off in Settings, floating clocks stay visible but clicks pass straight through them.
 
-**Can a clock burn into my OLED screen?** A clock that never moves is the classic burn-in risk on OLED and plasma screens. Turn on **Burn-in protection** in **Settings → Behaviour** (or the tray menu): each clock then moves by one pixel every minute, a few pixels at most, the same "pixel shift" OLED TVs and always-on watch screens use. You won't notice it, but no edge of the clock stays on the same pixels for long. A darker face and a lower background opacity reduce wear further. Your monitor's own pixel shift and panel care features help too.
+**Can a clock burn into my OLED screen?** A clock that never moves is the classic burn-in risk on OLED and plasma screens. Turn on **Burn-in protection** in **Settings → Behaviour** (or the tray menu): each clock then moves by one pixel every minute, a few pixels at most, the same "pixel shift" OLED TVs and always-on watch screens use. You won't notice it, but no edge of the clock stays on the same pixels for long. A darker face and a lower background opacity reduce wear further, and for no wear at all, set a clock to **Only show with the shortcut** so it appears only when you press **Ctrl+Alt+W**. Your monitor's own pixel shift and panel care features help too.
 
 **How do I see the time while playing?** Press **Ctrl+Alt+W**. Every clock appears on top of the game, and clicks pass through it, so the game keeps focus. With the standard setting, a quick tap switches the clocks on until you tap again, and holding the keys shows them only while held. Change the keys or choose toggle-only or hold-only in **Settings → Behaviour**. A few older games that use true exclusive fullscreen can't show anything on top of them; switching the game to borderless or windowed fullscreen fixes that.
 

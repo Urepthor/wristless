@@ -470,6 +470,7 @@ impl SettingsApp {
     }
 
     fn behaviour_tab(&mut self, ui: &mut egui::Ui) {
+        let shortcut = self.cfg.shortcut.trim().to_string();
         if let Some(c) = self.cfg.clock_mut(&self.selected) {
             ui.heading("This clock");
             ui.horizontal(|ui| {
@@ -481,6 +482,14 @@ impl SettingsApp {
             if c.click_through {
                 ui.label(RichText::new("Tip: to undo click-through later, use the Wristless icon in the tray / menu bar.").weak());
             }
+            let label = if shortcut.is_empty() {
+                "Only show when I press the shortcut (set a shortcut below first)".to_string()
+            } else {
+                format!("Only show when I press the shortcut ({shortcut})")
+            };
+            ui.checkbox(&mut c.only_with_shortcut, label).on_hover_text(
+                "Keeps this clock out of sight, which also spares OLED screens. Press the shortcut to show it on top of everything,                  then tap again or let go to hide it. While it's hidden, reach Wristless from its icon in the tray / menu bar.",
+            );
         }
         ui.add_space(12.0);
         ui.heading("All clocks");

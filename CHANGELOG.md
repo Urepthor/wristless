@@ -9,6 +9,15 @@ Watch faces can declare the oldest version they work with in `face.toml` (`requi
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-04
+
+### Added
+- **Only show with the shortcut**: a clock can now stay hidden until you press the "show over
+  everything" shortcut (**Ctrl+Alt+W** unless you changed it). Tap to show it and tap again to hide
+  it, or hold the keys to see it only while held. Handy for keeping an OLED screen free of anything
+  static. Switch it on per clock in the right-click or tray menu, or Settings → Behaviour
+  (`only_with_shortcut` in `settings.toml`). Without a shortcut set, the clock just stays visible.
+
 ## [0.6.0] - 2026-12-02
 
 ### Added
@@ -116,7 +125,8 @@ First release.
 - `wristless --check-face` and `--render-face`.
 - Installers: Windows setup and portable exe, macOS universal `.dmg`, Linux AppImage and `.deb`.
 
-[Unreleased]: https://github.com/Urepthor/wristless/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/Urepthor/wristless/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/Urepthor/wristless/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/Urepthor/wristless/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/Urepthor/wristless/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Urepthor/wristless/compare/v0.3.0...v0.4.0

@@ -52,6 +52,8 @@ pub struct ClockCfg {
     pub background_opacity: f32,
     pub locked: bool,
     pub click_through: bool,
+    /// Keep this clock hidden until the "show over everything" shortcut is pressed.
+    pub only_with_shortcut: bool,
     /// Overrides for the face's `[vars]`, e.g. `accent = "#ff6a3d"`.
     pub vars: BTreeMap<String, String>,
 }
@@ -72,6 +74,7 @@ impl Default for ClockCfg {
             background_opacity: 0.8,
             locked: false,
             click_through: false,
+            only_with_shortcut: false,
             vars: BTreeMap::new(),
         }
     }

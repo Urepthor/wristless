@@ -48,7 +48,7 @@ pub fn update_items(status: &Status) -> Vec<Item> {
 }
 
 /// The menu for one clock: right-click on it (with `update` news on top), or its submenu in the tray.
-pub fn clock_items(c: &ClockCfg, lib: &Library, update: Option<&Status>) -> Vec<Item> {
+pub fn clock_items(c: &ClockCfg, shortcut: &str, lib: &Library, update: Option<&Status>) -> Vec<Item> {
     let id = &c.id;
     let faces = lib.faces.iter().map(|f| check(format!("clk:{id}:face:{}", f.id), f.name.clone(), f.id == c.face)).collect();
     let pct = (c.scale * 100.0).round() as u32;
@@ -59,6 +59,14 @@ pub fn clock_items(c: &ClockCfg, lib: &Library, update: Option<&Status>) -> Vec<
         check(format!("clk:{id}:desk"), "Pin to desktop", c.mode == Mode::Desktop),
         check(format!("clk:{id}:lock"), "Lock position", c.locked),
         check(format!("clk:{id}:through"), "Click-through (undo from the tray icon)", c.click_through),
+        check(
+            format!("clk:{id}:onlykey"),
+            match shortcut.trim() {
+                "" => "Only show with the shortcut (set one in Settings first)".to_string(),
+                keys => format!("Only show with the shortcut ({keys})"),
+            },
+            c.only_with_shortcut,
+        ),
         Item::Sep,
         Item::Sub("Watch face".into(), faces),
         Item::Sub("Size".into(), sizes),
@@ -81,7 +89,7 @@ pub fn tray_items(cfg: &Config, lib: &Library, update: &Status) -> Vec<Item> {
     items.extend(update_items(update));
     for (i, c) in cfg.clocks.iter().enumerate() {
         let name = if c.label.is_empty() { format!("Clock {}", i + 1) } else { c.label.clone() };
-        items.push(Item::Sub(format!("{name} · {}", lib.get(&c.face).name), clock_items(c, lib, None)));
+        items.push(Item::Sub(format!("{name} · {}", lib.get(&c.face).name), clock_items(c, &cfg.shortcut, lib, None)));
     }
     if !cfg.clocks.is_empty() {
         items.push(act("app:center", "Bring all clocks back to center"));

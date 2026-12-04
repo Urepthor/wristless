@@ -377,6 +377,7 @@ impl App {
     /// Decide, per clock, how to stay out of the way of a fullscreen app on its monitor.
     fn update_fullscreen(&mut self, fullscreen: Option<[i32; 4]>) {
         let hide = self.cfg.hide_when_fullscreen;
+        let has_shortcut = !self.cfg.shortcut.trim().is_empty();
         for w in &mut self.widgets {
             let covered = fullscreen.is_some_and(|m| {
                 let Ok(p) = w.window.outer_position() else { return false };
@@ -385,6 +386,8 @@ impl App {
             });
             let want = match (covered, w.applied.mode, hide) {
                 _ if self.peek.active => Fullscreen::Peek,
+                // Without a shortcut there'd be no way to see it, so it shows as usual.
+                _ if w.applied.only_with_shortcut && has_shortcut => Fullscreen::Hidden,
                 (false, ..) => Fullscreen::No,
                 (true, Mode::Desktop, _) => Fullscreen::Covered,
                 (true, Mode::Floating, true) => Fullscreen::Hidden,
@@ -529,6 +532,7 @@ impl App {
                     ("desk", _) => c.mode = Mode::Desktop,
                     ("lock", _) => c.locked = !c.locked,
                     ("through", _) => c.click_through = !c.click_through,
+                    ("onlykey", _) => c.only_with_shortcut = !c.only_with_shortcut,
                     ("secs", _) => c.seconds = !c.seconds,
                     ("h12", _) => c.hour_format = if c.hour_format == HourFormat::H12 { HourFormat::H24 } else { HourFormat::H12 },
                     ("face", [f]) => c.face = f.to_string(),
@@ -608,7 +612,7 @@ impl ApplicationHandler<UserEvent> for App {
                 let _ = self.widgets[i].window.drag_window();
             }
             WindowEvent::MouseInput { state: ElementState::Released, button: MouseButton::Right, .. } => {
-                let m = menu::build(&menu::clock_items(&c, &self.lib, Some(&self.update)));
+                let m = menu::build(&menu::clock_items(&c, &self.cfg.shortcut, &self.lib, Some(&self.update)));
                 platform::show_context_menu(&self.widgets[i].window, &m);
             }
             WindowEvent::Moved(p) => {

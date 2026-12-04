@@ -1,6 +1,6 @@
 [package]
 name = "wristless"
-version = "0.6.0"
+version = "0.7.0"
 edition = "2024"
 rust-version = "1.89"
 description = "A tiny, beautiful desktop clock with AI-friendly custom watch faces."
