@@ -306,7 +306,17 @@ pub fn fullscreen_monitor() -> Option<[i32; 4]> {
         let fg = GetForegroundWindow();
         if fg.is_null()
             || is_ours(fg)
-            || class_is(fg, &["Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "NotifyIconOverflowWindow"])
+            || class_is(
+                fg,
+                &[
+                    "Progman",
+                    "WorkerW",
+                    "Shell_TrayWnd",
+                    "Shell_SecondaryTrayWnd",
+                    "NotifyIconOverflowWindow",
+                    "Windows.UI.Core.CoreWindow", // emoji panel, touch keyboard: span the screen while open
+                ],
+            )
         {
             return None;
         }
@@ -318,17 +328,26 @@ pub fn fullscreen_monitor() -> Option<[i32; 4]> {
         let m = info.rcMonitor;
         let mut r: RECT = std::mem::zeroed();
         GetWindowRect(fg, &mut r);
-        // Borderless fullscreen: the window covers its whole monitor, taskbar included. Ordinary
-        // maximized windows (which also overhang the screen edges slightly) don't count.
-        let covers = r.left <= m.left && r.top <= m.top && r.right >= m.right && r.bottom >= m.bottom;
         let style = GetWindowLongPtrW(fg, GWL_STYLE) as u32;
-        let maximized_window = IsZoomed(fg) != 0 && style & WS_CAPTION == WS_CAPTION;
+        let borderless =
+            covers_like_fullscreen([r.left, r.top, r.right, r.bottom], [m.left, m.top, m.right, m.bottom], style, IsZoomed(fg) != 0);
         // Exclusive fullscreen (Direct3D) and presentation mode, as reported by Windows itself.
         let mut state: QUERY_USER_NOTIFICATION_STATE = 0;
         let reported =
             SHQueryUserNotificationState(&mut state) >= 0 && matches!(state, QUNS_RUNNING_D3D_FULL_SCREEN | QUNS_PRESENTATION_MODE);
-        ((covers && !maximized_window) || reported).then(|| [m.left, m.top, m.right - m.left, m.bottom - m.top])
+        (borderless || reported).then(|| [m.left, m.top, m.right - m.left, m.bottom - m.top])
     }
+}
+
+/// Borderless fullscreen: the window (left, top, right, bottom) covers its whole monitor, taskbar
+/// included. Ordinary windows that fill the screen don't count: maximized or snapped ones overhang the
+/// edges by their invisible resize border, and on a monitor without a taskbar (or with an auto-hiding
+/// one) they cover it completely too.
+fn covers_like_fullscreen(r: [i32; 4], m: [i32; 4], style: u32, zoomed: bool) -> bool {
+    let covers = r[0] <= m[0] && r[1] <= m[1] && r[2] >= m[2] && r[3] >= m[3];
+    let overhangs_with_frame = r != m && style & WS_THICKFRAME != 0;
+    let maximized_window = zoomed && style & WS_CAPTION == WS_CAPTION;
+    covers && !overhangs_with_frame && !maximized_window
 }
 
 pub fn show_context_menu(window: &Window, menu: &Menu) {
@@ -432,4 +451,33 @@ pub fn work_areas() -> Vec<[i32; 4]> {
     let mut out: Vec<[i32; 4]> = Vec::new();
     unsafe { EnumDisplayMonitors(std::ptr::null_mut(), std::ptr::null(), Some(each), &mut out as *mut _ as LPARAM) };
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const MONITOR: [i32; 4] = [1606, 1440, 3526, 2520];
+
+    #[test]
+    fn snapped_window_on_a_monitor_without_taskbar_is_not_fullscreen() {
+        // Chrome snapped to fill a secondary monitor: overhangs by its 7 px resize border.
+        let chrome = [1599, 1440, 3533, 2527];
+        assert!(!covers_like_fullscreen(chrome, MONITOR, WS_CAPTION | WS_THICKFRAME, false));
+    }
+
+    #[test]
+    fn borderless_games_and_fullscreen_video_are_fullscreen() {
+        assert!(covers_like_fullscreen(MONITOR, MONITOR, WS_POPUP, false)); // exact fit
+        assert!(covers_like_fullscreen(MONITOR, MONITOR, WS_POPUP | WS_THICKFRAME, false)); // exact fit, resizable style
+        let oversized = [1600, 1434, 3532, 2526];
+        assert!(covers_like_fullscreen(oversized, MONITOR, WS_POPUP, false)); // no frame to overhang with
+    }
+
+    #[test]
+    fn ordinary_windows_are_not_fullscreen() {
+        assert!(!covers_like_fullscreen([1606, 1440, 3526, 2480], MONITOR, WS_CAPTION | WS_THICKFRAME, true)); // taskbar visible
+        assert!(!covers_like_fullscreen(MONITOR, MONITOR, WS_CAPTION | WS_THICKFRAME, true)); // maximized, exact fit
+        assert!(!covers_like_fullscreen([1700, 1500, 2500, 2000], MONITOR, WS_POPUP, false)); // a small window
+    }
 }

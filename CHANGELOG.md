@@ -9,6 +9,14 @@ Watch faces can declare the oldest version they work with in `face.toml` (`requi
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-11
+
+### Fixed
+- Windows: a floating clock disappeared whenever you clicked a window that filled its monitor, such
+  as a snapped browser on a second monitor without a taskbar, or on any monitor with an auto-hiding
+  taskbar. Wristless mistook it for a fullscreen game. Real fullscreen games, videos and
+  presentations still hide clocks as before. Opening the emoji panel no longer hides them either.
+
 ## [0.7.1] - 2026-12-11
 
 ### Fixed
@@ -132,7 +140,8 @@ First release.
 - `wristless --check-face` and `--render-face`.
 - Installers: Windows setup and portable exe, macOS universal `.dmg`, Linux AppImage and `.deb`.
 
-[Unreleased]: https://github.com/Urepthor/wristless/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/Urepthor/wristless/compare/v0.7.2...HEAD
+[0.7.2]: https://github.com/Urepthor/wristless/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/Urepthor/wristless/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/Urepthor/wristless/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/Urepthor/wristless/compare/v0.5.0...v0.6.0

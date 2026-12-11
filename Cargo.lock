@@ -4142,7 +4142,7 @@ dependencies = [
 
 [[package]]
 name = "wristless"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "auto-launch",
  "dirs 7.0.0",
