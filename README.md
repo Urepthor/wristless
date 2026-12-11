@@ -213,12 +213,12 @@ Wristless doesn't collect, store or send any personal information. There are no 
 
 ## Code signing policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+The Windows downloads are **not code-signed yet**. Wristless plans to sign them through [SignPath Foundation](https://signpath.org)'s free program for open-source projects once the project qualifies. This policy describes how signing will work then.
 
 - Committers and reviewers: [Urepthor](https://github.com/Urepthor)
 - Approvers: [Urepthor](https://github.com/Urepthor)
 
-Only programs built by this repository's [GitHub Actions release workflow](.github/workflows/release.yml) from the published source code are signed, and every signing request is approved by hand. See [Privacy](#privacy) for what Wristless does and doesn't send over the network.
+Only programs built by this repository's [GitHub Actions release workflow](.github/workflows/release.yml) from the published source code will be signed, and every signing request will be approved by hand. See [Privacy](#privacy) for what Wristless does and doesn't send over the network.
 
 ## License
 

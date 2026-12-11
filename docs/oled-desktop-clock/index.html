@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OLED-Safe Desktop Clock with Burn-in Protection – Wristless</title>
+<meta name="description" content="A desktop clock that's kind to OLED screens. Wristless shifts the clock by a pixel every minute, the way OLED TVs do, or stays hidden until you press a shortcut. Free and open source for Windows.">
+<link rel="canonical" href="https://urepthor.github.io/wristless/oled-desktop-clock/">
+<meta name="theme-color" content="#16203f">
+<link rel="icon" type="image/png" href="../favicon.png">
+<link rel="apple-touch-icon" href="../img/icon.png">
+<link rel="stylesheet" href="../style.css">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Wristless">
+<meta property="og:title" content="OLED-Safe Desktop Clock with Burn-in Protection – Wristless">
+<meta property="og:description" content="A desktop clock that's kind to OLED screens. Wristless shifts the clock by a pixel every minute, the way OLED TVs do, or stays hidden until you press a shortcut. Free and open source for Windows.">
+<meta property="og:url" content="https://urepthor.github.io/wristless/oled-desktop-clock/">
+<meta property="og:image" content="https://urepthor.github.io/wristless/img/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="OLED-Safe Desktop Clock with Burn-in Protection – Wristless">
+<meta name="twitter:description" content="A desktop clock that's kind to OLED screens. Wristless shifts the clock by a pixel every minute, the way OLED TVs do, or stays hidden until you press a shortcut. Free and open source for Windows.">
+<meta name="twitter:image" content="https://urepthor.github.io/wristless/img/social.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "BreadcrumbList",
+ "itemListElement": [
+  {
+   "@type": "ListItem",
+   "position": 1,
+   "name": "Wristless",
+   "item": "https://urepthor.github.io/wristless/"
+  },
+  {
+   "@type": "ListItem",
+   "position": 2,
+   "name": "OLED-safe clock",
+   "item": "https://urepthor.github.io/wristless/oled-desktop-clock/"
+  }
+ ]
+}
+</script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "Does Wristless prevent OLED burn-in?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "It greatly reduces the risk. With Burn-in protection on, the clock moves by one pixel every minute within a small square, so no edge stays on the same pixels for long. With Only show with the shortcut, the clock isn't on screen at all until you press Ctrl+Alt+W. No software can promise zero wear, but these are the same techniques OLED TVs and always-on watch screens use."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Will I notice the clock moving?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "No. It moves one pixel at a time, once a minute, and never more than a few pixels from where you put it."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Does it work together with my monitor's own pixel shift?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Yes. Many OLED monitors shift the whole picture and refresh their pixels on their own. Wristless's protection works on top of that, so keep your monitor's panel care features switched on."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "What's the most OLED-friendly setup?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Set the clock to Only show with the shortcut, so it appears only when you press Ctrl+Alt+W. If you want it always visible, turn on Burn-in protection, pick a dark face such as Terminal or Segment, and lower the background opacity."
+   }
+  }
+ ]
+}
+</script>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../"><img src="../img/icon.png" alt="" width="30" height="30">Wristless</a>
+    <nav class="links" aria-label="Main">
+      <a href="../#download">Download</a>
+      <a href="../#faces">Watch faces</a>
+      <a href="../#faq">FAQ</a>
+      <a class="gh" href="https://github.com/Urepthor/wristless">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="wrap">
+<article class="article">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Wristless</a> › OLED-safe clock</nav>
+  <h1>A desktop clock that's safe for OLED screens</h1>
+  <p class="lead">A clock that sits in the same spot all day is exactly what OLED screens don't like. Wristless gives you two ways around it: a clock that quietly shifts a pixel every minute, or one that stays hidden until you press a shortcut.</p>
+  <div class="cta">
+    <a class="btn primary" href="https://github.com/Urepthor/wristless/releases/latest/download/Wristless-Setup.exe">⬇&nbsp; Download for Windows</a>
+    <a class="btn" href="https://github.com/Urepthor/wristless/releases/latest/download/Wristless-Portable.exe">Portable .exe</a>
+  </div>
+  <p class="small">Free and open source · under 8&nbsp;MB · Windows 10 and 11 · no administrator rights needed</p>
+  <figure><img src="../faces/terminal.png" alt="Dark terminal-style desktop clock face, a good choice for OLED screens" width="510" height="180" fetchpriority="high"><figcaption>Dark faces like Terminal light up very few pixels.</figcaption></figure>
+
+  <h2>Why a desktop clock can burn into an OLED screen</h2>
+  <p>Every pixel of an OLED screen makes its own light, and pixels age a little every time they're lit. When something bright and static stays in the same place for hours, day after day, those pixels age faster than the ones around them. Eventually a faint ghost of it can stay visible: <b>burn-in</b>. Clocks, taskbars and channel logos are the classic culprits, because they never move.</p>
+
+  <h2>Two ways Wristless protects your screen</h2>
+  <h3>1. Burn-in protection: a pixel shift you won't notice</h3>
+  <p>Switch on <b>Burn-in protection</b> in <b>Settings → Behaviour</b>, or in the tray menu. Every clock then moves by one pixel each minute, following a path that covers every spot in a small square around where you put it (a few pixels, depending on its size), and then walks back. It never jumps, so you won't see it happen, but no edge of the clock stays on the same pixels for long.</p>
+  <p>It's the same idea as the <i>pixel shift</i> or <i>screen shift</i> setting on OLED TVs and monitors, and the subtle drift of always-on smartwatch displays.</p>
+
+  <h3>2. Only show with the shortcut: no static clock at all</h3>
+  <p>Right-click a clock (or use the tray menu) and tick <b>Only show with the shortcut</b>. The clock stays hidden until you press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>W</kbd>: tap to show it and tap again to hide it, or hold the keys to see it only while you hold them. It shows on top of everything, even fullscreen games, without taking focus. You can change the keys in Settings.</p>
+  <p>You can mix both: a pinned clock with burn-in protection, and a shortcut-only world clock for when you need it.</p>
+
+  <h2>More tips for OLED owners</h2>
+  <ul>
+    <li><b>Pick a dark face.</b> Terminal and Segment light up only the digits, and dark pixels don't wear.</li>
+    <li><b>Lower the background opacity</b> in Settings, so the clock's backdrop isn't a bright static block.</li>
+    <li><b>Keep it small.</b> The <b>Size</b> menu goes down to 50%.</li>
+    <li><b>Keep your monitor's own care features on</b>, such as pixel refresh and the monitor's pixel shift. Wristless works on top of them.</li>
+  </ul>
+  <div class="note"><b>Honest note:</b> no software can promise an OLED screen zero wear. What Wristless does is spread the wear out, or remove the static image completely.</div>
+
+  <h2>Set it up in a minute</h2>
+  <ol>
+    <li><a href="https://github.com/Urepthor/wristless/releases/latest/download/Wristless-Setup.exe">Download Wristless</a> and run the installer.</li>
+    <li>Open <b>Settings → Behaviour</b> and switch on <b>Burn-in protection for OLED screens</b>.</li>
+    <li>Or right-click the clock and tick <b>Only show with the shortcut</b>, then press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>W</kbd> whenever you want the time.</li>
+  </ol>
+
+  <section class="faq" aria-labelledby="faq-title" style="padding:40px 0 0">
+    <h2 id="faq-title">Questions</h2>
+    <details><summary>Does Wristless prevent OLED burn-in?</summary><p>It greatly reduces the risk. With Burn-in protection on, the clock moves by one pixel every minute within a small square, so no edge stays on the same pixels for long. With Only show with the shortcut, the clock isn't on screen at all until you press <b>Ctrl+Alt+W</b>. No software can promise zero wear, but these are the same techniques OLED TVs and always-on watch screens use.</p></details>
+    <details><summary>Will I notice the clock moving?</summary><p>No. It moves one pixel at a time, once a minute, and never more than a few pixels from where you put it.</p></details>
+    <details><summary>Does it work together with my monitor's own pixel shift?</summary><p>Yes. Many OLED monitors shift the whole picture and refresh their pixels on their own. Wristless's protection works on top of that, so keep your monitor's panel care features switched on.</p></details>
+    <details><summary>What's the most OLED-friendly setup?</summary><p>Set the clock to Only show with the shortcut, so it appears only when you press <b>Ctrl+Alt+W</b>. If you want it always visible, turn on Burn-in protection, pick a dark face such as Terminal or Segment, and lower the background opacity.</p></details>
+  </section>
+  <section aria-labelledby="more-title" style="padding:40px 0 0">
+    <h2 id="more-title">More about Wristless</h2>
+    <div class="related">
+    <a href="../windows-11-desktop-clock/"><div class="card"><h3>A desktop clock for Windows 11</h3><p>Put a clock on your desktop or keep one always on top.</p></div></a>
+    <a href="../clock-overlay-for-games/"><div class="card"><h3>See the time in fullscreen games</h3><p>One shortcut shows your clock over any game, without taking focus.</p></div></a>
+    <a href="../"><div class="card"><h3>Wristless home</h3><p>All 16 watch faces, downloads for every platform and the full FAQ.</p></div></a>
+    </div>
+  </section>
+</article>
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span><a href="../">Wristless</a> · free &amp; open source (MIT)</span>
+    <span><a href="../windows-11-desktop-clock/">Windows desktop clock</a> · <a href="../clock-overlay-for-games/">Clock for games</a> · <a href="../oled-desktop-clock/">OLED-safe clock</a> · <a href="../ai-watch-faces/">AI watch faces</a> · <a href="https://github.com/Urepthor/wristless">Source code</a></span>
+  </div>
+</footer>
+</body>
+</html>
