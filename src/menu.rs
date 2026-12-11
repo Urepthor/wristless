@@ -3,7 +3,7 @@
 
 use tray_icon::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 
-use crate::config::{ClockCfg, Config, Mode};
+use crate::config::{ClockCfg, Config, Hover, Mode};
 use crate::face::Library;
 use crate::update::{self, Status};
 
@@ -48,7 +48,8 @@ pub fn update_items(status: &Status) -> Vec<Item> {
 }
 
 /// The menu for one clock: right-click on it (with `update` news on top), or its submenu in the tray.
-pub fn clock_items(c: &ClockCfg, shortcut: &str, lib: &Library, update: Option<&Status>) -> Vec<Item> {
+pub fn clock_items(c: &ClockCfg, cfg: &Config, lib: &Library, update: Option<&Status>) -> Vec<Item> {
+    let shortcut = cfg.shortcut.as_str();
     let id = &c.id;
     let faces = lib.faces.iter().map(|f| check(format!("clk:{id}:face:{}", f.id), f.name.clone(), f.id == c.face)).collect();
     let pct = (c.scale * 100.0).round() as u32;
@@ -59,6 +60,20 @@ pub fn clock_items(c: &ClockCfg, shortcut: &str, lib: &Library, update: Option<&
         check(format!("clk:{id}:desk"), "Pin to desktop", c.mode == Mode::Desktop),
         check(format!("clk:{id}:lock"), "Lock position", c.locked),
         check(format!("clk:{id}:through"), "Click-through (undo from the tray icon)", c.click_through),
+        Item::Sub(
+            "When the mouse is over it".into(),
+            vec![
+                check(format!("clk:{id}:hover:none"), "Nothing", c.hover == Hover::None),
+                check(format!("clk:{id}:hover:fade-out"), "Fade out", c.hover == Hover::FadeOut),
+                check(format!("clk:{id}:hover:fade-in"), "Fade in (faded until the mouse is over it)", c.hover == Hover::FadeIn),
+                Item::Sep,
+                check(
+                    format!("clk:{id}:fadethrough"),
+                    format!("Clicks go through while faded (hold {} to grab it)", cfg.grab_key.label()),
+                    c.faded_click_through,
+                ),
+            ],
+        ),
         check(
             format!("clk:{id}:onlykey"),
             match shortcut.trim() {
@@ -89,7 +104,7 @@ pub fn tray_items(cfg: &Config, lib: &Library, update: &Status) -> Vec<Item> {
     items.extend(update_items(update));
     for (i, c) in cfg.clocks.iter().enumerate() {
         let name = if c.label.is_empty() { format!("Clock {}", i + 1) } else { c.label.clone() };
-        items.push(Item::Sub(format!("{name} · {}", lib.get(&c.face).name), clock_items(c, &cfg.shortcut, lib, None)));
+        items.push(Item::Sub(format!("{name} · {}", lib.get(&c.face).name), clock_items(c, cfg, lib, None)));
     }
     if !cfg.clocks.is_empty() {
         items.push(act("app:center", "Bring all clocks back to center"));

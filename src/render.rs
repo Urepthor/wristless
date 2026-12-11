@@ -146,6 +146,12 @@ pub fn with_border(pixmap: &Pixmap, r: i32, (dx, dy): (i32, i32)) -> Pixmap {
     out
 }
 
+/// Scale the whole clock's opacity (premultiplied pixels, so every channel scales).
+pub fn fade(pixmap: &mut Pixmap, opacity: f32) {
+    let k = (opacity.clamp(0.0, 1.0) * 256.0) as u32;
+    pixmap.data_mut().iter_mut().for_each(|b| *b = ((*b as u32 * k + 128) >> 8) as u8);
+}
+
 pub fn render_static(svg: &str, px: u32) -> Pixmap {
     let tree = usvg::Tree::from_str(svg, &usvg::Options::default()).expect("static svg is valid");
     let s = px as f32 / tree.size().width();
@@ -213,7 +219,18 @@ mod bench {
 
 #[cfg(test)]
 mod tests {
-    use super::pixel_shift;
+    use super::{fade, pixel_shift};
+    use resvg::tiny_skia::{Color, Pixmap};
+
+    #[test]
+    fn fade_scales_every_channel() {
+        let mut p = Pixmap::new(1, 1).unwrap();
+        p.fill(Color::from_rgba8(255, 255, 255, 255));
+        fade(&mut p, 0.25);
+        assert_eq!(p.data(), &[64, 64, 64, 64]);
+        fade(&mut p, 1.0);
+        assert_eq!(p.data(), &[64, 64, 64, 64]);
+    }
 
     #[test]
     fn pixel_shift_visits_every_spot_one_pixel_at_a_time() {

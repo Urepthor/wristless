@@ -4142,7 +4142,7 @@ dependencies = [
 
 [[package]]
 name = "wristless"
-version = "0.7.2"
+version = "0.8.0"
 dependencies = [
  "auto-launch",
  "dirs 7.0.0",
@@ -4162,6 +4162,7 @@ dependencies = [
  "windows-sys 0.61.2",
  "winit",
  "winresource",
+ "x11-dl",
 ]
 
 [[package]]

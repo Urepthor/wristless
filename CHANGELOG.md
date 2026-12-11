@@ -9,6 +9,23 @@ Watch faces can declare the oldest version they work with in `face.toml` (`requi
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-11
+
+### Added
+- **Fading when the mouse is over a clock**, per clock in the right-click or tray menu ("When the
+  mouse is over it") or Settings → Behaviour:
+  - **Fade out**: the clock turns see-through while the mouse is over it, so you can see what's
+    behind it.
+  - **Fade in**: the clock stays faded until the mouse is over it. Easy on OLED screens too.
+  - Choose how faded (5–90%, 20% unless you change it) and whether it fades smoothly.
+  - **Clicks go through while faded**: clicks reach whatever is underneath the faded clock. Hold
+    **Ctrl** to make it solid again so you can drag it or right-click it; choose Ctrl, Shift or Alt
+    (Option on a Mac) in Settings → Behaviour.
+  - In `settings.toml`: `hover`, `faded_opacity`, `faded_click_through` and `fade_animation` per
+    clock, and `grab_key`.
+  - Works on Windows, macOS and Linux with X11. On Wayland, fading works but clicks can't go through
+    a faded clock, because Wayland doesn't let apps see where the mouse is.
+
 ## [0.7.2] - 2026-12-11
 
 ### Fixed
@@ -140,7 +157,8 @@ First release.
 - `wristless --check-face` and `--render-face`.
 - Installers: Windows setup and portable exe, macOS universal `.dmg`, Linux AppImage and `.deb`.
 
-[Unreleased]: https://github.com/Urepthor/wristless/compare/v0.7.2...HEAD
+[Unreleased]: https://github.com/Urepthor/wristless/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/Urepthor/wristless/compare/v0.7.2...v0.8.0
 [0.7.2]: https://github.com/Urepthor/wristless/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/Urepthor/wristless/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/Urepthor/wristless/compare/v0.6.0...v0.7.0

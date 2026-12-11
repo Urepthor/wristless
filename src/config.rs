@@ -16,6 +16,40 @@ pub enum Mode {
     Desktop,
 }
 
+/// What a clock does when the mouse is over it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "kebab-case")]
+pub enum Hover {
+    #[default]
+    None,
+    /// Fades out while the mouse is over it, to show what's behind it.
+    FadeOut,
+    /// Stays faded until the mouse is over it.
+    FadeIn,
+}
+
+/// The key that makes a faded, click-through clock solid again so it can be dragged.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum GrabKey {
+    #[default]
+    Ctrl,
+    Shift,
+    /// Option on a Mac.
+    Alt,
+}
+
+impl GrabKey {
+    pub fn label(self) -> &'static str {
+        match self {
+            GrabKey::Ctrl => "Ctrl",
+            GrabKey::Shift => "Shift",
+            GrabKey::Alt if cfg!(target_os = "macos") => "Option",
+            GrabKey::Alt => "Alt",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum Show {
@@ -52,6 +86,13 @@ pub struct ClockCfg {
     pub background_opacity: f32,
     pub locked: bool,
     pub click_through: bool,
+    pub hover: Hover,
+    /// How opaque the clock is while faded (0-1).
+    pub faded_opacity: f32,
+    /// While faded, clicks go to whatever is underneath (hold `grab_key` to grab the clock).
+    pub faded_click_through: bool,
+    /// Fade smoothly instead of switching at once.
+    pub fade_animation: bool,
     /// Keep this clock hidden until the "show over everything" shortcut is pressed.
     pub only_with_shortcut: bool,
     /// Overrides for the face's `[vars]`, e.g. `accent = "#ff6a3d"`.
@@ -74,6 +115,10 @@ impl Default for ClockCfg {
             background_opacity: 0.8,
             locked: false,
             click_through: false,
+            hover: Hover::None,
+            faded_opacity: 0.2,
+            faded_click_through: false,
+            fade_animation: true,
             only_with_shortcut: false,
             vars: BTreeMap::new(),
         }
@@ -112,6 +157,8 @@ pub struct Config {
     /// e.g. `Ctrl+Alt+W` or `F9`. Empty turns it off.
     pub shortcut: String,
     pub shortcut_mode: ShortcutMode,
+    /// Hold this key to grab a faded clock that lets clicks through.
+    pub grab_key: GrabKey,
     #[serde(rename = "clock")]
     pub clocks: Vec<ClockCfg>,
 }
@@ -127,6 +174,7 @@ impl Default for Config {
             check_for_updates: true,
             shortcut: DEFAULT_SHORTCUT.into(),
             shortcut_mode: ShortcutMode::TapOrHold,
+            grab_key: GrabKey::Ctrl,
             clocks: vec![ClockCfg::default()],
         }
     }

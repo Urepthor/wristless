@@ -147,6 +147,126 @@ pub fn set_hidden(window: &Window, hidden: bool) {
     window.set_visible(!hidden);
 }
 
+/// Whether the mouse pointer is over this clock (click-through clocks get no mouse events, so ask
+/// the system). `None` where the system won't say, such as on Wayland: then mouse events decide.
+pub fn cursor_over(window: &Window) -> Option<bool> {
+    let pos = window.outer_position().ok()?;
+    let size = window.outer_size();
+    #[cfg(target_os = "macos")]
+    let (x, y) = {
+        // Points from the top left of the main display, like winit's logical window positions.
+        let p = mac::cursor()?;
+        let s = window.scale_factor();
+        (p.0 * s, p.1 * s)
+    };
+    #[cfg(not(target_os = "macos"))]
+    let (x, y) = {
+        let p = x11::pointer()?;
+        (p.0 as f64, p.1 as f64)
+    };
+    let (l, t) = (pos.x as f64, pos.y as f64);
+    Some(x >= l && x < l + size.width as f64 && y >= t && y < t + size.height as f64)
+}
+
+/// Whether `key` is held down right now, whichever app has focus.
+pub fn key_held(key: crate::config::GrabKey) -> bool {
+    #[cfg(target_os = "macos")]
+    return mac::key_held(key);
+    #[cfg(not(target_os = "macos"))]
+    return x11::key_held(key);
+}
+
+#[cfg(target_os = "macos")]
+mod mac {
+    use crate::config::GrabKey;
+    use std::ffi::c_void;
+
+    #[repr(C)]
+    struct CGPoint {
+        x: f64,
+        y: f64,
+    }
+
+    #[link(name = "CoreGraphics", kind = "framework")]
+    unsafe extern "C" {
+        fn CGEventCreate(source: *const c_void) -> *mut c_void;
+        fn CGEventGetLocation(event: *mut c_void) -> CGPoint;
+        fn CGEventSourceFlagsState(state: i32) -> u64;
+    }
+    #[link(name = "CoreFoundation", kind = "framework")]
+    unsafe extern "C" {
+        fn CFRelease(cf: *const c_void);
+    }
+
+    pub fn cursor() -> Option<(f64, f64)> {
+        unsafe {
+            let event = CGEventCreate(std::ptr::null());
+            if event.is_null() {
+                return None;
+            }
+            let p = CGEventGetLocation(event);
+            CFRelease(event);
+            Some((p.x, p.y))
+        }
+    }
+
+    pub fn key_held(key: GrabKey) -> bool {
+        let mask = match key {
+            GrabKey::Shift => 1 << 17,
+            GrabKey::Ctrl => 1 << 18,
+            GrabKey::Alt => 1 << 19,
+        };
+        unsafe { CGEventSourceFlagsState(0) & mask != 0 } // 0 = combined session state
+    }
+}
+
+/// X11 (and XWayland): ask the X server where the pointer is. libX11 is loaded on first use.
+#[cfg(not(target_os = "macos"))]
+mod x11 {
+    use crate::config::GrabKey;
+    use std::cell::OnceCell;
+    use x11_dl::xlib;
+
+    thread_local!(static X: OnceCell<Option<(xlib::Xlib, *mut xlib::Display)>> = const { OnceCell::new() });
+
+    /// Root-window pointer position and modifier mask.
+    fn query() -> Option<(i32, i32, u32)> {
+        X.with(|x| {
+            let (lib, display) = x
+                .get_or_init(|| {
+                    let lib = xlib::Xlib::open().ok()?;
+                    let display = unsafe { (lib.XOpenDisplay)(std::ptr::null()) };
+                    (!display.is_null()).then_some((lib, display))
+                })
+                .as_ref()?;
+            let (mut root, mut child) = (0, 0);
+            let (mut rx, mut ry, mut wx, mut wy, mut mask) = (0, 0, 0, 0, 0);
+            let ok = unsafe {
+                let r = (lib.XDefaultRootWindow)(*display);
+                (lib.XQueryPointer)(*display, r, &mut root, &mut child, &mut rx, &mut ry, &mut wx, &mut wy, &mut mask)
+            };
+            (ok != 0).then_some((rx, ry, mask))
+        })
+    }
+
+    pub fn pointer() -> Option<(i32, i32)> {
+        // On Wayland the X server only sees the pointer over X windows: let mouse events decide.
+        if std::env::var_os("WAYLAND_DISPLAY").is_some() {
+            return None;
+        }
+        query().map(|(x, y, _)| (x, y))
+    }
+
+    pub fn key_held(key: GrabKey) -> bool {
+        let mask = match key {
+            GrabKey::Shift => xlib::ShiftMask,
+            GrabKey::Ctrl => xlib::ControlMask,
+            GrabKey::Alt => xlib::Mod1Mask,
+        };
+        query().is_some_and(|(_, _, m)| m & mask != 0)
+    }
+}
+
 /// Fullscreen detection isn't implemented on macOS/Linux yet.
 pub fn fullscreen_monitor() -> Option<[i32; 4]> {
     None

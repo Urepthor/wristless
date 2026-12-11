@@ -1,6 +1,6 @@
 [package]
 name = "wristless"
-version = "0.7.2"
+version = "0.8.0"
 edition = "2024"
 rust-version = "1.89"
 description = "A tiny, beautiful desktop clock with AI-friendly custom watch faces."
@@ -29,12 +29,16 @@ glow = "0.17"
 glutin = "0.32"
 glutin-winit = "0.5"
 
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+x11-dl = "2.21"
+
 [target.'cfg(windows)'.dependencies]
 mslnk = "0.1.8"
 windows-sys = { version = "0.61", features = [
   "Win32_Foundation",
   "Win32_Graphics_Gdi",
   "Win32_UI_WindowsAndMessaging",
+  "Win32_UI_Input_KeyboardAndMouse",
   "Win32_UI_Shell",
   
   "Win32_System_Console",

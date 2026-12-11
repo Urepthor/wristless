@@ -11,11 +11,12 @@ use winit::event::{ElementState, MouseButton, StartCause, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
 use winit::window::{Window, WindowButtons, WindowId, WindowLevel};
 
-use crate::config::{ClockCfg, Config, HourFormat, Mode, Paths, State, mtime};
+use crate::config::{ClockCfg, Config, HourFormat, Hover, Mode, Paths, State, mtime};
 use crate::face::{self, Library};
 use crate::platform::{self, Surface};
 use crate::render::{self, Renderer};
 use crate::{clock, menu, shortcut, tray, update, util};
+use resvg::tiny_skia::Pixmap;
 
 pub enum UserEvent {
     Menu(MenuEvent),
@@ -40,6 +41,14 @@ struct Widget {
     fullscreen: Fullscreen,
     /// Burn-in protection: border width and where the clock sits inside it (all 0 when off).
     shift: (i32, i32, i32),
+    /// The mouse is over the clock, as told by mouse events (used where the system can't be asked).
+    hovered: bool,
+    /// How opaque the clock is drawn right now (1 = solid; lower while faded by `hover`).
+    opacity: f32,
+    /// Clicks pass through because the clock is faded (`faded_click_through`).
+    faded_through: bool,
+    /// The last frame at full opacity, to fade without rendering the face again (only with `hover`).
+    base: Option<Pixmap>,
 }
 
 /// What a clock does while a fullscreen game, video or presentation covers its monitor.
@@ -79,6 +88,10 @@ struct App {
     started_at: Instant,
     shortcut: shortcut::Shortcut,
     peek: shortcut::Peek,
+    /// When the once-a-second tick is due.
+    next_tick: Instant,
+    /// When hover fading last ran (to animate at the same speed whatever the frame rate).
+    last_hover: Instant,
 }
 
 pub fn run() {
@@ -126,6 +139,8 @@ pub fn run() {
         started_at: Instant::now(),
         shortcut: shortcut::Shortcut::new(),
         peek: shortcut::Peek::default(),
+        next_tick: Instant::now(),
+        last_hover: Instant::now(),
         cfg,
         paths,
     };
@@ -142,6 +157,13 @@ fn level(mode: Mode) -> WindowLevel {
         Mode::Desktop => WindowLevel::AlwaysOnBottom,
     }
 }
+
+/// How long fading all the way in or out takes.
+const FADE_TIME: Duration = Duration::from_millis(150);
+/// How often to check where the mouse is while a clock fades on hover.
+const HOVER_POLL: Duration = Duration::from_millis(100);
+/// Animation frame interval.
+const FRAME: Duration = Duration::from_millis(16);
 
 fn next_second() -> Instant {
     let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default();
@@ -185,6 +207,10 @@ impl App {
                     size: (0, 0),
                     fullscreen: Fullscreen::No,
                     shift: (0, 0, 0),
+                    hovered: false,
+                    opacity: 1.0,
+                    faded_through: false,
+                    base: None,
                 };
                 Self::apply_window_flags(&mut w, c);
                 self.widgets.push(w);
@@ -198,8 +224,77 @@ impl App {
     fn apply_window_flags(w: &mut Widget, c: &ClockCfg) {
         let peek = w.fullscreen == Fullscreen::Peek;
         platform::set_level(&w.window, c.mode == Mode::Desktop && !peek);
-        platform::set_click_through(&w.window, c.click_through || peek || w.fullscreen == Fullscreen::PassThrough);
+        Self::apply_click_through(w, c);
         w.surface.after_window_change(&w.window);
+    }
+
+    /// Clicks pass through when the user asked for it, over fullscreen apps, and while faded if wanted.
+    fn apply_click_through(w: &mut Widget, c: &ClockCfg) {
+        let through = c.click_through || matches!(w.fullscreen, Fullscreen::Peek | Fullscreen::PassThrough) || w.faded_through;
+        platform::set_click_through(&w.window, through);
+        if through {
+            w.hovered = false; // a click-through window gets no "mouse left" event
+        }
+    }
+
+    /// Show a frame at the clock's current opacity.
+    fn show(w: &mut Widget, mut pixmap: Pixmap, solid_hit: bool) {
+        if w.opacity < 1.0 {
+            render::fade(&mut pixmap, w.opacity);
+        }
+        w.surface.present(&w.window, pixmap, solid_hit);
+    }
+
+    /// Fade clocks in or out as the mouse comes and goes. Returns how soon to run again, if needed.
+    fn hover(&mut self) -> Option<Duration> {
+        let now = Instant::now();
+        // Capped, so a fade that starts after a quiet second still animates from the beginning.
+        let dt = now.duration_since(self.last_hover).min(FRAME * 2);
+        self.last_hover = now;
+        let mut next: Option<Duration> = None;
+        for w in &mut self.widgets {
+            let Some(c) = self.cfg.clock(&w.id) else { continue };
+            if c.hover == Hover::None || matches!(w.fullscreen, Fullscreen::Hidden | Fullscreen::Covered) {
+                continue;
+            }
+            let active = w.fullscreen == Fullscreen::No;
+            let polled = if active { platform::cursor_over(&w.window) } else { None };
+            let over = polled.unwrap_or(w.hovered);
+            let faded = match (w.fullscreen, c.hover) {
+                (Fullscreen::Peek, _) => false, // the shortcut is showing it: show it fully
+                (_, Hover::FadeIn) => !(active && over),
+                (_, Hover::FadeOut) => active && over && !(c.faded_click_through && platform::key_held(self.cfg.grab_key)),
+                (_, Hover::None) => false,
+            };
+            // Only where the system tells where the mouse is: once clicks pass through, mouse events stop.
+            let through = faded && active && c.faded_click_through && polled.is_some();
+            if through != w.faded_through {
+                w.faded_through = through;
+                Self::apply_click_through(w, c);
+            }
+            let target = if faded { c.faded_opacity.clamp(0.05, 1.0) } else { 1.0 };
+            let opacity = if c.fade_animation {
+                let step = dt.as_secs_f32() / FADE_TIME.as_secs_f32();
+                if w.opacity < target { (w.opacity + step).min(target) } else { (w.opacity - step).max(target) }
+            } else {
+                target
+            };
+            if opacity != w.opacity {
+                w.opacity = opacity;
+                if let Some(base) = w.base.clone() {
+                    Self::show(w, base, !c.click_through);
+                }
+            }
+            let wait = if w.opacity != target { FRAME } else { HOVER_POLL };
+            next = Some(next.map_or(wait, |n| n.min(wait)));
+        }
+        next
+    }
+
+    /// Run hover fading now, and wake up for the next tick or animation frame, whichever comes first.
+    fn schedule(&mut self, el: &ActiveEventLoop) {
+        let wake = self.hover().map(|d| Instant::now() + d);
+        el.set_control_flow(ControlFlow::WaitUntil(wake.map_or(self.next_tick, |t| t.min(self.next_tick))));
     }
 
     /// Make the windows match the settings: create, update or remove clocks.
@@ -213,7 +308,13 @@ impl App {
         for c in self.cfg.clocks.clone() {
             match self.widgets.iter_mut().find(|w| w.id == c.id) {
                 Some(w) => {
-                    if w.applied.mode != c.mode || w.applied.click_through != c.click_through {
+                    let fading_changed = w.applied.hover != c.hover || w.applied.faded_click_through != c.faded_click_through;
+                    if fading_changed {
+                        // Start over solid; hover() fades it again if it should be.
+                        w.opacity = 1.0;
+                        w.faded_through = false;
+                    }
+                    if w.applied.mode != c.mode || w.applied.click_through != c.click_through || fading_changed {
                         Self::apply_window_flags(w, &c);
                     }
                     w.applied = c;
@@ -285,7 +386,8 @@ impl App {
         let (pw, ph) = (pixmap.width() as i32, pixmap.height() as i32);
         let size_changed = w.size != (pw as u32, ph as u32);
         w.size = (pw as u32, ph as u32);
-        w.surface.present(&w.window, pixmap, !c.click_through);
+        w.base = (c.hover != Hover::None).then(|| pixmap.clone());
+        Self::show(w, pixmap, !c.click_through);
         w.last_svg = svg;
         w.last_scale = scale;
         if size_changed && !w.needs_placement {
@@ -407,8 +509,9 @@ impl App {
                     if want == Fullscreen::Peek {
                         platform::set_level(&w.window, false); // on top of everything
                     }
-                    let through = matches!(want, Fullscreen::PassThrough | Fullscreen::Peek);
-                    platform::set_click_through(&w.window, w.applied.click_through || through);
+                    w.faded_through = false; // no fading over fullscreen apps; hover() decides again after
+                    let c = w.applied.clone();
+                    Self::apply_click_through(w, &c);
                     w.surface.after_window_change(&w.window);
                     w.last_svg.clear(); // redraw now; it may have been paused
                 }
@@ -532,6 +635,14 @@ impl App {
                     ("desk", _) => c.mode = Mode::Desktop,
                     ("lock", _) => c.locked = !c.locked,
                     ("through", _) => c.click_through = !c.click_through,
+                    ("hover", [m]) => {
+                        c.hover = match *m {
+                            "fade-out" => Hover::FadeOut,
+                            "fade-in" => Hover::FadeIn,
+                            _ => Hover::None,
+                        }
+                    }
+                    ("fadethrough", _) => c.faded_click_through = !c.faded_click_through,
                     ("onlykey", _) => c.only_with_shortcut = !c.only_with_shortcut,
                     ("secs", _) => c.seconds = !c.seconds,
                     ("h12", _) => c.hour_format = if c.hour_format == HourFormat::H12 { HourFormat::H24 } else { HourFormat::H12 },
@@ -549,8 +660,11 @@ impl App {
 impl ApplicationHandler<UserEvent> for App {
     fn new_events(&mut self, el: &ActiveEventLoop, cause: StartCause) {
         if matches!(cause, StartCause::ResumeTimeReached { .. }) {
-            self.tick(el);
-            el.set_control_flow(ControlFlow::WaitUntil(next_second()));
+            if Instant::now() >= self.next_tick {
+                self.tick(el);
+                self.next_tick = next_second();
+            }
+            self.schedule(el);
         }
     }
 
@@ -561,7 +675,8 @@ impl ApplicationHandler<UserEvent> for App {
         self.started = true;
         self.reconcile(el);
         self.tick(el);
-        el.set_control_flow(ControlFlow::WaitUntil(next_second()));
+        self.next_tick = next_second();
+        self.schedule(el);
     }
 
     fn user_event(&mut self, el: &ActiveEventLoop, event: UserEvent) {
@@ -612,8 +727,14 @@ impl ApplicationHandler<UserEvent> for App {
                 let _ = self.widgets[i].window.drag_window();
             }
             WindowEvent::MouseInput { state: ElementState::Released, button: MouseButton::Right, .. } => {
-                let m = menu::build(&menu::clock_items(&c, &self.cfg.shortcut, &self.lib, Some(&self.update)));
+                let m = menu::build(&menu::clock_items(&c, &self.cfg, &self.lib, Some(&self.update)));
                 platform::show_context_menu(&self.widgets[i].window, &m);
+            }
+            WindowEvent::CursorEntered { .. } | WindowEvent::CursorLeft { .. } => {
+                self.widgets[i].hovered = matches!(event, WindowEvent::CursorEntered { .. });
+                if c.hover != Hover::None {
+                    self.schedule(el); // react now rather than at the next check
+                }
             }
             WindowEvent::Moved(p) => {
                 self.state.positions.insert(c.id.clone(), [p.x, p.y]);

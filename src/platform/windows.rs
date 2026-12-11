@@ -297,6 +297,29 @@ pub fn maintain() {
     }
 }
 
+/// Whether the mouse pointer is over this clock. Works for click-through clocks too, which get no
+/// mouse events.
+pub fn cursor_over(window: &Window) -> Option<bool> {
+    use windows_sys::Win32::Foundation::{POINT, RECT};
+    use windows_sys::Win32::UI::WindowsAndMessaging::GetCursorPos;
+    let mut p = POINT { x: 0, y: 0 };
+    let mut r = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+    let ok = unsafe { GetCursorPos(&mut p) != 0 && GetWindowRect(hwnd_of(window), &mut r) != 0 };
+    ok.then_some(p.x >= r.left && p.x < r.right && p.y >= r.top && p.y < r.bottom)
+}
+
+/// Whether `key` is held down right now, whichever app has focus.
+pub fn key_held(key: crate::config::GrabKey) -> bool {
+    use crate::config::GrabKey;
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_CONTROL, VK_MENU, VK_SHIFT};
+    let vk = match key {
+        GrabKey::Ctrl => VK_CONTROL,
+        GrabKey::Shift => VK_SHIFT,
+        GrabKey::Alt => VK_MENU,
+    };
+    unsafe { GetAsyncKeyState(vk as i32) as u16 & 0x8000 != 0 }
+}
+
 /// The monitor (as [x, y, width, height]) where a fullscreen app is in front: an exclusive-fullscreen
 /// or borderless-windowed game, a fullscreen video, or a presentation. `None` when there is none.
 pub fn fullscreen_monitor() -> Option<[i32; 4]> {

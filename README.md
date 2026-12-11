@@ -141,6 +141,7 @@ hide_when_fullscreen = true
 burn_in_protection = false  # OLED screens: shift every clock a pixel each minute
 shortcut = "Ctrl+Alt+W"   # shows every clock over everything; "" turns it off
 shortcut_mode = "tap-or-hold"   # "tap-or-hold", "toggle" or "hold"
+grab_key = "ctrl"         # "ctrl", "shift" or "alt": hold to grab a faded clock that lets clicks through
 
 [[clock]]
 face = "classic"
@@ -155,6 +156,10 @@ scale = 1.0
 background_opacity = 0.8
 locked = false
 click_through = false
+hover = "none"            # "none", "fade-out" (fades while the mouse is over it) or "fade-in" (faded until then)
+faded_opacity = 0.2       # how opaque it is while faded
+faded_click_through = false  # true = clicks go through while faded
+fade_animation = true
 only_with_shortcut = false  # true = hidden until you press the shortcut
 
 [clock.vars]              # colour overrides for this face

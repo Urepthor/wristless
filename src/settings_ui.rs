@@ -8,7 +8,7 @@ use std::time::{Duration, Instant, SystemTime};
 use eframe::egui::{self, Color32, RichText, TextureHandle, TextureOptions, vec2};
 
 use crate::clock::{self, DATE_PRESETS};
-use crate::config::{ClockCfg, Config, DEFAULT_SHORTCUT, HourFormat, Mode, Paths, ShortcutMode, Show, State, mtime};
+use crate::config::{ClockCfg, Config, DEFAULT_SHORTCUT, GrabKey, HourFormat, Hover, Mode, Paths, ShortcutMode, Show, State, mtime};
 use crate::face::{FACES_MD, Library, VarKind};
 use crate::render::{self, Renderer};
 use crate::util;
@@ -471,6 +471,7 @@ impl SettingsApp {
 
     fn behaviour_tab(&mut self, ui: &mut egui::Ui) {
         let shortcut = self.cfg.shortcut.trim().to_string();
+        let grab = self.cfg.grab_key.label();
         if let Some(c) = self.cfg.clock_mut(&self.selected) {
             ui.heading("This clock");
             ui.horizontal(|ui| {
@@ -481,6 +482,25 @@ impl SettingsApp {
             ui.checkbox(&mut c.click_through, "Click-through (clicks go to whatever is underneath)");
             if c.click_through {
                 ui.label(RichText::new("Tip: to undo click-through later, use the Wristless icon in the tray / menu bar.").weak());
+            }
+            ui.horizontal(|ui| {
+                ui.label("When the mouse is over it:");
+                ui.radio_value(&mut c.hover, Hover::None, "Nothing");
+                ui.radio_value(&mut c.hover, Hover::FadeOut, "Fade out")
+                    .on_hover_text("The clock turns see-through while the mouse is over it, so you can see what's behind it");
+                ui.radio_value(&mut c.hover, Hover::FadeIn, "Fade in").on_hover_text("The clock stays faded until the mouse is over it");
+            });
+            if c.hover != Hover::None {
+                ui.indent("fade", |ui| {
+                    let mut pct = c.faded_opacity * 100.0;
+                    if ui.add(egui::Slider::new(&mut pct, 5.0..=90.0).suffix("% opaque when faded").step_by(5.0)).changed() {
+                        c.faded_opacity = pct / 100.0;
+                    }
+                    ui.checkbox(&mut c.faded_click_through, format!("Clicks go through while faded (hold {grab} to grab it)")).on_hover_text(
+                        "While the clock is faded, clicks reach whatever is underneath. Hold the key to make it solid again, to drag it or right-click it.",
+                    );
+                    ui.checkbox(&mut c.fade_animation, "Fade smoothly");
+                });
             }
             let label = if shortcut.is_empty() {
                 "Only show when I press the shortcut (set a shortcut below first)".to_string()
@@ -505,6 +525,12 @@ impl SettingsApp {
             .on_hover_text("Works for exclusive and borderless fullscreen. When this is off, clocks stay visible but clicks pass through them, so they never get in the way of a game.");
         ui.checkbox(&mut self.cfg.burn_in_protection, "Burn-in protection for OLED screens")
             .on_hover_text("Moves every clock by one pixel each minute, a few pixels at most, the way OLED TVs and always-on watch screens do. You won't notice it, but no edge of the clock stays on the same pixels for long. A darker face and a lower background opacity help too.");
+        ui.horizontal(|ui| {
+            ui.label("Key that grabs a faded clock that lets clicks through:");
+            for key in [GrabKey::Ctrl, GrabKey::Shift, GrabKey::Alt] {
+                ui.radio_value(&mut self.cfg.grab_key, key, key.label());
+            }
+        });
         ui.add_space(12.0);
         self.shortcut_ui(ui);
     }
