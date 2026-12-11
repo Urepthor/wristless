@@ -145,7 +145,17 @@ impl Surface {
             let src = POINT { x: 0, y: 0 };
             let blend =
                 BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8 };
-            UpdateLayeredWindow(self.hwnd, std::ptr::null_mut(), std::ptr::null(), &size, dib.dc, &src, 0, &blend, ULW_ALPHA);
+            let update =
+                || UpdateLayeredWindow(self.hwnd, std::ptr::null_mut(), std::ptr::null(), &size, dib.dc, &src, 0, &blend, ULW_ALPHA);
+            if update() == 0 {
+                // A clock hidden and shown again before its first frame (one that starts hidden behind a
+                // game or until the shortcut) can get stuck in the other layered mode, where every update
+                // fails. Switching WS_EX_LAYERED off and on resets it.
+                let ex = GetWindowLongPtrW(self.hwnd, GWL_EXSTYLE);
+                SetWindowLongPtrW(self.hwnd, GWL_EXSTYLE, ex & !(WS_EX_LAYERED as isize));
+                SetWindowLongPtrW(self.hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED as isize);
+                update();
+            }
             if resized {
                 SetWindowRgn(self.hwnd, std::ptr::null_mut(), 0);
             }

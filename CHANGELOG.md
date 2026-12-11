@@ -9,6 +9,13 @@ Watch faces can declare the oldest version they work with in `face.toml` (`requi
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-11
+
+### Fixed
+- Windows: a clock set to **Only show with the shortcut** stayed invisible when the shortcut was
+  pressed. The same problem could leave a floating clock invisible after a fullscreen game closed, if
+  Wristless had started while the game was running.
+
 ## [0.7.0] - 2026-12-04
 
 ### Added
@@ -125,7 +132,8 @@ First release.
 - `wristless --check-face` and `--render-face`.
 - Installers: Windows setup and portable exe, macOS universal `.dmg`, Linux AppImage and `.deb`.
 
-[Unreleased]: https://github.com/Urepthor/wristless/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/Urepthor/wristless/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/Urepthor/wristless/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/Urepthor/wristless/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/Urepthor/wristless/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/Urepthor/wristless/compare/v0.4.0...v0.5.0
