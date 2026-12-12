@@ -69,6 +69,13 @@ function Shot($r, $name) {
   , $pixels
 }
 
+# GitHub's ARM64 machine starts with Windows' fullscreen first-run screens ("Choose privacy settings")
+# on top of everything, which would hide the clock. Close them.
+if ($env:GITHUB_ACTIONS -eq "true") {
+  Get-Process WWAHost -ErrorAction SilentlyContinue | Stop-Process -Force
+  Start-Sleep -Seconds 2
+}
+
 $program = if ($Setup) { $Setup } else { $Exe }
 Assert-Native $program
 
