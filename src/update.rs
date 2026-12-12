@@ -80,13 +80,32 @@ pub fn kind() -> Kind {
     }
 }
 
-fn asset_name(kind: Kind) -> Option<&'static str> {
+/// The files to download, best first. On an ARM PC that's the ARM build, even when this copy is the
+/// x64 build running under emulation; the x64 build is the fallback (ARM PCs can run it too).
+fn asset_names(kind: Kind, arm: bool) -> &'static [&'static str] {
     match kind {
-        Kind::WindowsInstaller => Some("Wristless-Setup.exe"),
-        Kind::SelfReplace if cfg!(windows) => Some("Wristless-Portable.exe"),
-        Kind::SelfReplace => Some("Wristless-x86_64.AppImage"),
-        Kind::Manual => None,
+        Kind::WindowsInstaller if arm => &["Wristless-Setup-arm64.exe", "Wristless-Setup.exe"],
+        Kind::WindowsInstaller => &["Wristless-Setup.exe"],
+        Kind::SelfReplace if cfg!(windows) && arm => &["Wristless-Portable-arm64.exe", "Wristless-Portable.exe"],
+        Kind::SelfReplace if cfg!(windows) => &["Wristless-Portable.exe"],
+        Kind::SelfReplace => &["Wristless-x86_64.AppImage"],
+        Kind::Manual => &[],
     }
+}
+
+/// Whether this is a Windows PC with an ARM processor.
+#[cfg(windows)]
+fn arm_pc() -> bool {
+    use windows_sys::Win32::System::SystemInformation::IMAGE_FILE_MACHINE_ARM64;
+    use windows_sys::Win32::System::Threading::{GetCurrentProcess, IsWow64Process2};
+    let (mut process, mut native) = (0, 0);
+    // SAFETY: plain out-parameters; the pseudo-handle of this process needs no closing.
+    unsafe { IsWow64Process2(GetCurrentProcess(), &mut process, &mut native) != 0 && native == IMAGE_FILE_MACHINE_ARM64 }
+}
+
+#[cfg(not(windows))]
+fn arm_pc() -> bool {
+    false
 }
 
 fn curl() -> Command {
@@ -111,15 +130,16 @@ pub fn check() -> Result<Status, String> {
         return Err(format!("couldn't reach GitHub ({})", String::from_utf8_lossy(&out.stderr).trim()));
     }
     let json: serde_json::Value = serde_json::from_slice(&out.stdout).map_err(|e| format!("unexpected answer from GitHub: {e}"))?;
-    let release = parse_release(&json, kind())?;
+    let release = parse_release(&json, asset_names(kind(), arm_pc()))?;
     Ok(if is_newer(&release.version, &current_version()) { Status::Available(release) } else { Status::UpToDate })
 }
 
-fn parse_release(json: &serde_json::Value, kind: Kind) -> Result<Release, String> {
+fn parse_release(json: &serde_json::Value, names: &[&str]) -> Result<Release, String> {
     let tag = json["tag_name"].as_str().ok_or("no version in GitHub's answer")?;
     let page = json["html_url"].as_str().unwrap_or("https://github.com/Urepthor/wristless/releases/latest").to_string();
-    let asset = asset_name(kind).and_then(|name| {
-        json["assets"].as_array()?.iter().find(|a| a["name"] == name).map(|a| Asset {
+    let assets = json["assets"].as_array();
+    let asset = names.iter().find_map(|&name| {
+        assets?.iter().find(|a| a["name"] == name).map(|a| Asset {
             url: a["browser_download_url"].as_str().unwrap_or_default().to_string(),
             size: a["size"].as_u64().unwrap_or(0),
             digest: a["digest"].as_str().map(str::to_string),
@@ -242,11 +262,28 @@ mod tests {
                 {"name":"Wristless-Portable.exe","size":20,"browser_download_url":"https://example/portable"}]}"#,
         )
         .unwrap();
-        let r = parse_release(&json, Kind::WindowsInstaller).unwrap();
+        let r = parse_release(&json, asset_names(Kind::WindowsInstaller, false)).unwrap();
         assert_eq!(r.version, "0.3.0");
         assert_eq!(r.asset.as_ref().unwrap().url, "https://example/setup");
         assert_eq!(r.asset.unwrap().digest.as_deref(), Some("sha256:ab"));
-        assert!(parse_release(&json, Kind::Manual).unwrap().asset.is_none());
+        assert!(parse_release(&json, asset_names(Kind::Manual, false)).unwrap().asset.is_none());
+        // A release without ARM builds: ARM PCs get the x64 one.
+        let r = parse_release(&json, asset_names(Kind::WindowsInstaller, true)).unwrap();
+        assert_eq!(r.asset.unwrap().url, "https://example/setup");
+    }
+
+    #[test]
+    fn arm_pcs_get_the_arm_build() {
+        let json: serde_json::Value = serde_json::from_str(
+            r#"{"tag_name":"v0.9.0","assets":[
+                {"name":"Wristless-Setup.exe","size":10,"browser_download_url":"https://example/setup"},
+                {"name":"Wristless-Setup-arm64.exe","size":10,"browser_download_url":"https://example/setup-arm64"}]}"#,
+        )
+        .unwrap();
+        let arm = parse_release(&json, asset_names(Kind::WindowsInstaller, true)).unwrap();
+        assert_eq!(arm.asset.unwrap().url, "https://example/setup-arm64");
+        let x64 = parse_release(&json, asset_names(Kind::WindowsInstaller, false)).unwrap();
+        assert_eq!(x64.asset.unwrap().url, "https://example/setup");
     }
 }
 

@@ -23,9 +23,15 @@ jobs:
           [ "$TAG" = "$CARGO" ] || { echo "::error::tag v$TAG does not match Cargo.toml version $CARGO"; exit 1; }
           grep -qF "## [$TAG]" CHANGELOG.md || { echo "::error::CHANGELOG.md has no section for $TAG"; exit 1; }
 
+  # x64 and native ARM64 (Snapdragon etc.), each built, installed and checked on its own processor.
   windows:
     needs: check
-    runs-on: windows-latest
+    strategy:
+      matrix:
+        include:
+          - { arch: x64, runner: windows-latest, suffix: "" }
+          - { arch: arm64, runner: windows-11-arm, suffix: "-arm64" }
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -48,7 +54,7 @@ jobs:
         if: vars.SIGNPATH_ORGANIZATION_ID != ''
         uses: actions/upload-artifact@v4
         with:
-          name: windows-unsigned
+          name: windows-unsigned-${{ matrix.arch }}
           path: unsigned/Wristless.exe
       - name: Sign with SignPath
         if: vars.SIGNPATH_ORGANIZATION_ID != ''
@@ -69,11 +75,20 @@ jobs:
         shell: pwsh
         run: |
           $exe = if (Test-Path signed\Wristless.exe) { "signed\Wristless.exe" } else { "unsigned\Wristless.exe" }
-          Copy-Item $exe dist\Wristless-Setup.exe
-          Copy-Item $exe dist\Wristless-Portable.exe
+          Copy-Item $exe dist\Wristless-Setup${{ matrix.suffix }}.exe
+          Copy-Item $exe dist\Wristless-Portable${{ matrix.suffix }}.exe
+      # Install the download like a user would, check a clock appears on screen, then uninstall.
+      - name: Install, show a clock, uninstall
+        shell: pwsh
+        run: .github/scripts/windows-smoke-test.ps1 -Setup dist\Wristless-Setup${{ matrix.suffix }}.exe -Shots smoke
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-test-${{ matrix.arch }}
+          path: smoke/*
       - uses: actions/upload-artifact@v4
         with:
-          name: windows
+          name: windows-${{ matrix.arch }}
           path: dist/*
 
   macos:
@@ -162,7 +177,7 @@ jobs:
           {
             echo
             echo "---"
-            echo "**Downloads:** Windows: \`Wristless-Setup.exe\` (or \`Wristless-Portable.exe\`) · macOS: \`Wristless-macOS.dmg\` · Linux: \`Wristless-x86_64.AppImage\` or \`wristless_amd64.deb\`. Install help: [README](https://github.com/Urepthor/wristless#install)."
+            echo "**Downloads:** Windows: \`Wristless-Setup.exe\` (or \`Wristless-Portable.exe\`; \`-arm64\` versions for ARM PCs such as Snapdragon laptops) · macOS: \`Wristless-macOS.dmg\` · Linux: \`Wristless-x86_64.AppImage\` or \`wristless_amd64.deb\`. Install help: [README](https://github.com/Urepthor/wristless#install)."
             if [ -n "${{ vars.SIGNPATH_ORGANIZATION_ID }}" ]; then
               echo
               echo "Windows downloads are code-signed. Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). [Code signing policy](https://github.com/Urepthor/wristless#code-signing-policy)."
@@ -172,6 +187,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
+          pattern: "{windows-x64,windows-arm64,macos,linux}" # not the smoke-test screenshots or unsigned copies
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
