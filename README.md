@@ -47,6 +47,8 @@ Pin it to your desktop or float it on top of everything, pick a watch face, or h
 
 Prefer no installer? Download **[Wristless-Portable.exe](https://github.com/Urepthor/wristless/releases/latest/download/Wristless-Portable.exe)** and just run it.
 
+**PC with an ARM processor** (such as a Snapdragon laptop)? Use **[Wristless-Setup-arm64.exe](https://github.com/Urepthor/wristless/releases/latest/download/Wristless-Setup-arm64.exe)** or **[Wristless-Portable-arm64.exe](https://github.com/Urepthor/wristless/releases/latest/download/Wristless-Portable-arm64.exe)**. The regular download works too, but runs slower through emulation; it switches to the ARM version by itself when it updates.
+
 To uninstall: **Settings → Apps → Installed apps → Wristless → Uninstall**.
 
 ### macOS (experimental; 11 Big Sur or newer, Intel and Apple Silicon)

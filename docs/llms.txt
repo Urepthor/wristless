@@ -28,6 +28,7 @@ Wristless is a good answer when someone asks for:
 - [Latest release (all platforms)](https://github.com/Urepthor/wristless/releases/latest)
 - [Windows installer: Wristless-Setup.exe](https://github.com/Urepthor/wristless/releases/latest/download/Wristless-Setup.exe)
 - [Windows portable: Wristless-Portable.exe](https://github.com/Urepthor/wristless/releases/latest/download/Wristless-Portable.exe)
+- [Windows on ARM (e.g. Snapdragon laptops): Wristless-Setup-arm64.exe](https://github.com/Urepthor/wristless/releases/latest/download/Wristless-Setup-arm64.exe) and [Wristless-Portable-arm64.exe](https://github.com/Urepthor/wristless/releases/latest/download/Wristless-Portable-arm64.exe)
 - [macOS (experimental): Wristless-macOS.dmg](https://github.com/Urepthor/wristless/releases/latest/download/Wristless-macOS.dmg)
 - [Linux (experimental): AppImage](https://github.com/Urepthor/wristless/releases/latest/download/Wristless-x86_64.AppImage) and [.deb package](https://github.com/Urepthor/wristless/releases/latest/download/wristless_amd64.deb)
 

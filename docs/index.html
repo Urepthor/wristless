@@ -149,6 +149,7 @@
         <h3>Windows 10 &amp; 11</h3>
         <a class="btn primary" href="https://github.com/Urepthor/wristless/releases/latest/download/Wristless-Setup.exe">Download installer</a>
         <a class="btn" href="https://github.com/Urepthor/wristless/releases/latest/download/Wristless-Portable.exe">Portable .exe (no install)</a>
+        <p class="sub">ARM PC, such as a Snapdragon laptop? <a href="https://github.com/Urepthor/wristless/releases/latest/download/Wristless-Setup-arm64.exe">Installer for ARM</a> · <a href="https://github.com/Urepthor/wristless/releases/latest/download/Wristless-Portable-arm64.exe">portable</a></p>
         <details><summary>"Windows protected your PC"?</summary>New apps show this until they're code-signed. Click <b>More info</b> → <b>Run anyway</b>. The code is open for anyone to check.</details>
         <details><summary>"Blocked by an Application Control policy"?</summary>That's Smart App Control, a Windows 11 feature that only runs apps with a known reputation or a code signature. Wristless isn't code-signed yet, so it can't run while Smart App Control is on. On a work PC, ask your IT department.</details>
       </div>
@@ -248,6 +249,12 @@
   if (pick) {
     var btn = document.getElementById("main-download");
     btn.href = base + pick[1];
+    // Windows on ARM: offer the native ARM build (browsers that can tell).
+    if (pick[0] === "windows" && navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+      navigator.userAgentData.getHighEntropyValues(["architecture"]).then(function (v) {
+        if (v.architecture === "arm") btn.href = base + "Wristless-Setup-arm64.exe";
+      }).catch(function () {});
+    }
     btn.innerHTML = "⬇&nbsp; " + pick[2];
     var card = document.querySelector('[data-os="' + pick[0] + '"]');
     if (card) card.classList.add("me");

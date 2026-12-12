@@ -9,6 +9,13 @@ Watch faces can declare the oldest version they work with in `face.toml` (`requi
 
 ## [Unreleased]
 
+### Added
+- **Native version for Windows PCs with an ARM processor**, such as Snapdragon laptops:
+  `Wristless-Setup-arm64.exe` and `Wristless-Portable-arm64.exe`. Before, Wristless ran on them
+  through emulation. Already using Wristless on an ARM PC? Install the ARM version over it, or
+  let it switch by itself at the update after this one (this update still comes as x64, because
+  your current version doesn't know about ARM downloads yet).
+
 ## [0.8.0] - 2026-12-11
 
 ### Added
