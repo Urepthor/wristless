@@ -179,6 +179,8 @@ jobs:
             echo
             echo "---"
             echo "**Downloads:** Windows: \`Wristless-Setup.exe\` (or \`Wristless-Portable.exe\`; \`-arm64\` versions for ARM PCs such as Snapdragon laptops) · macOS: \`Wristless-macOS.dmg\` · Linux: \`Wristless-x86_64.AppImage\` or \`wristless_amd64.deb\`. Install help: [README](https://github.com/Urepthor/wristless#install)."
+            echo
+            echo "**Website:** [urepthor.github.io/wristless](https://urepthor.github.io/wristless/) · Guides: [desktop clock for Windows 11](https://urepthor.github.io/wristless/windows-11-desktop-clock/) · [desktop timer & stopwatch](https://urepthor.github.io/wristless/desktop-timer-stopwatch/) · [clock over fullscreen games](https://urepthor.github.io/wristless/clock-overlay-for-games/)"
             if [ -n "${{ vars.SIGNPATH_ORGANIZATION_ID }}" ]; then
               echo
               echo "Windows downloads are code-signed. Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). [Code signing policy](https://github.com/Urepthor/wristless#code-signing-policy)."

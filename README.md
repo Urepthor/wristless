@@ -2,8 +2,8 @@
 
 <h1 align="center">Wristless</h1>
 
-<p align="center"><b>A tiny desktop clock for Windows, with experimental macOS and Linux versions.</b><br>
-Pin it to your desktop or float it on top of everything, pick a watch face, or have an AI design you a new one.</p>
+<p align="center"><b>A tiny desktop clock widget for Windows 10 and 11, with experimental macOS and Linux versions.</b><br>
+Pin it to your desktop or float it on top of everything, pick one of 18 watch faces or have an AI design you a new one, and run timers and stopwatches right on the clock.</p>
 
 <p align="center">
   <a href="https://github.com/Urepthor/wristless/releases/latest"><b>⬇ Download</b></a> ·
@@ -15,9 +15,13 @@ Pin it to your desktop or float it on top of everything, pick a watch face, or h
 </p>
 
 <p align="center">
-  <img src="docs/faces/classic.png" height="150" alt="Classic analog face">
-  <img src="docs/faces/rings.png" height="150" alt="Rings face">
-  <img src="docs/faces/flip.png" height="150" alt="Flip clock face">
+  <img src="docs/faces/classic.png" height="130" alt="Classic analog desktop clock face">
+  <img src="docs/faces/flip.png" height="130" alt="Flip clock desktop widget">
+  <img src="docs/faces/sky.png" height="130" alt="Sky face: a landscape that follows the time of day">
+  <br>
+  <img src="docs/faces/segment.png" height="90" alt="7-segment LED digital clock">
+  <img src="docs/faces/timer-focus.png" height="130" alt="Focus face: a Pomodoro focus timer with buttons on the clock">
+  <img src="docs/faces/solar.png" height="130" alt="Solar face: the planets where they really are right now">
 </p>
 
 ## Why Wristless?
@@ -25,11 +29,15 @@ Pin it to your desktop or float it on top of everything, pick a watch face, or h
 - **Two modes:** *pinned to the desktop* (it stays behind your windows, like part of the wallpaper, and stays visible when you press Win+D) or *always on top* (a small clock you can drag anywhere).
 - **Extremely light:** about **4 MB of memory** and close to **0% CPU**. Wristless only wakes up when the display needs to change. No browser engine, no runtime, nothing to install alongside it.
 - **Easy to install:** a single small download on Windows, a normal app on macOS, an AppImage on Linux (macOS and Linux are experimental).
-- **Watch faces are just two small text files**, so you, or any AI chatbot, can make new ones in minutes. Faces can even make decisions: a sun by day and a moon at night, your own phrases for every hour, countdowns to anything.
+- **18 watch faces:** analog, [flip clock](https://urepthor.github.io/wristless/flip-clock/), 7-segment LEDs, binary, words, the live solar system, a day-and-night sky, countdowns and more. Every face can be recoloured.
+- **Watch faces are just two small text files**, so you, or [any AI chatbot](https://urepthor.github.io/wristless/ai-watch-faces/), can make new ones in minutes. Faces can even make decisions: a sun by day and a moon at night, your own phrases for every hour, countdowns to anything.
+- **[Timers and stopwatches](https://urepthor.github.io/wristless/desktop-timer-stopwatch/):** Pomodoro and focus timers, tea and kitchen timers, drawn by the face itself, with alarm sounds (or your own MP3s), keyboard shortcuts and buttons on the clock. [More below](#timers-and-stopwatches).
 - Several clocks at once (for example one per time zone), click-through mode, and it hides automatically during fullscreen games and videos.
-- **Burn-in protection for OLED screens:** an optional, unnoticeable one-pixel-per-minute shift, as OLED TVs and always-on watch screens do.
-- **Check the time mid-game:** press **Ctrl+Alt+W** (you can change it) to show your clocks over any fullscreen or borderless game without leaving it. Tap to switch them on and off, or hold to show them only while held. You can even keep a clock hidden until you press it.
+- **[Burn-in protection for OLED screens](https://urepthor.github.io/wristless/oled-desktop-clock/):** an optional, unnoticeable one-pixel-per-minute shift, as OLED TVs and always-on watch screens do.
+- **[Check the time mid-game](https://urepthor.github.io/wristless/clock-overlay-for-games/):** press **Ctrl+Alt+W** (you can change it) to show your clocks over any fullscreen or borderless game without leaving it. Tap to switch them on and off, or hold to show them only while held. You can even keep a clock hidden until you press it.
 - Free, open source, and private: no account and no telemetry. Updates are one click from the menu, and never pop up.
+
+**Guides:** [Desktop clock for Windows 11](https://urepthor.github.io/wristless/windows-11-desktop-clock/) · [Flip clock](https://urepthor.github.io/wristless/flip-clock/) · [Desktop timer & stopwatch](https://urepthor.github.io/wristless/desktop-timer-stopwatch/) · [Clock over fullscreen games](https://urepthor.github.io/wristless/clock-overlay-for-games/) · [OLED-safe clock](https://urepthor.github.io/wristless/oled-desktop-clock/) · [Design a face with AI](https://urepthor.github.io/wristless/ai-watch-faces/)
 
 ## Install
 
