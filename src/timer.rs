@@ -523,7 +523,9 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(100));
         }
         let _ = std::fs::remove_dir_all(&dir);
-        assert!(text.starts_with("done \"Tea & \"biscuits\"\" 120"), "{text:?}");
+        // cmd keeps the quotes written around %WRISTLESS_LABEL%; sh removes them, as shells do.
+        let expected = if cfg!(windows) { "done \"Tea & \"biscuits\"\" 120" } else { "done Tea & \"biscuits\" 120" };
+        assert!(text.starts_with(expected), "{text:?}");
     }
 
     #[test]
