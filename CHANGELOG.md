@@ -16,6 +16,10 @@ Watch faces can declare the oldest version they work with in `face.toml` (`requi
   let it switch by itself at the update after this one (this update still comes as x64, because
   your current version doesn't know about ARM downloads yet).
 
+### Fixed
+- Windows: when Wristless was run as administrator, "Start with system" started it for every user
+  of the PC, and uninstalling didn't remove that. It is now always for your account only.
+
 ## [0.8.0] - 2026-12-11
 
 ### Added

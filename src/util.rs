@@ -37,7 +37,10 @@ pub fn apply_autostart(enabled: bool) {
     };
     // AppImages run from a temporary mount; the stable path is in $APPIMAGE.
     let path = std::env::var("APPIMAGE").unwrap_or(path);
-    let Ok(al) = auto_launch::AutoLaunchBuilder::new().set_app_name("Wristless").set_app_path(&path).build() else { return };
+    let mut builder = auto_launch::AutoLaunchBuilder::new();
+    // Only for this user, also when run as administrator (the default would then start it for every user).
+    builder.set_app_name("Wristless").set_app_path(&path).set_windows_enable_mode(auto_launch::WindowsEnableMode::CurrentUser);
+    let Ok(al) = builder.build() else { return };
     if enabled {
         let _ = al.enable(); // re-register every start, in case the app was moved
     } else if al.is_enabled().unwrap_or(false) {

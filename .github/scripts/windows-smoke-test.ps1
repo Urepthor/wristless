@@ -75,6 +75,8 @@ if ($Setup) {
   $clock = Wait-For "the clock to start" 30 { Get-Process wristless -ErrorAction SilentlyContinue | Where-Object Path -eq $installed | Select-Object -First 1 }
   # Default settings start with Windows: the installed copy registers itself.
   Wait-For "autostart" 30 { (Get-ItemProperty $run -ErrorAction SilentlyContinue).Wristless -like "*$installed*" } | Out-Null
+  # Only for this user, even though the runner is an administrator.
+  if ((Get-ItemProperty ($run -replace '^HKCU', 'HKLM') -ErrorAction SilentlyContinue).Wristless) { Fail "autostart was set for every user" }
 } else {
   $env:WRISTLESS_CONFIG_DIR = Join-Path ([IO.Path]::GetTempPath()) "wristless-smoke-$PID"
   $clock = Start-Process -FilePath $Exe -PassThru
