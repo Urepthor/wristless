@@ -9,6 +9,8 @@ Watch faces can declare the oldest version they work with in `face.toml` (`requi
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-12
+
 ### Added
 - **Native version for Windows PCs with an ARM processor**, such as Snapdragon laptops:
   `Wristless-Setup-arm64.exe` and `Wristless-Portable-arm64.exe`. Before, Wristless ran on them
@@ -168,7 +170,8 @@ First release.
 - `wristless --check-face` and `--render-face`.
 - Installers: Windows setup and portable exe, macOS universal `.dmg`, Linux AppImage and `.deb`.
 
-[Unreleased]: https://github.com/Urepthor/wristless/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/Urepthor/wristless/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/Urepthor/wristless/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Urepthor/wristless/compare/v0.7.2...v0.8.0
 [0.7.2]: https://github.com/Urepthor/wristless/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/Urepthor/wristless/compare/v0.7.0...v0.7.1

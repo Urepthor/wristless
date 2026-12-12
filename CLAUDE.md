@@ -54,7 +54,10 @@ the patch version.
    link at the bottom. Set `version` in `Cargo.toml`. Build and test.
 2. Commit "Release X.Y.Z: ...", tag `vX.Y.Z`, push `main` and the tag.
 3. `.github/workflows/release.yml` checks that tag, Cargo version and changelog agree, builds every
-   platform and publishes the GitHub release with notes from the changelog. If the macOS job fails on
+   platform and publishes the GitHub release with notes from the changelog. Windows is built for x64
+   and ARM64 (`-arm64` downloads, on the `windows-11-arm` runner); each is installed, must draw a
+   clock and uninstall cleanly (`.github/scripts/windows-smoke-test.ps1`) before anything is published.
+   To try workflow changes without releasing, run it on a branch (`gh workflow run release.yml --ref`). If the macOS job fails on
    a runner or network problem, `gh run rerun <id> --failed`.
 
 Windows downloads are not code-signed yet. The workflow signs through SignPath automatically once the

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wristless – Free Desktop Clock Widget for Windows 11, macOS &amp; Linux</title>
 <meta name="google-site-verification" content="NWf4NIXqPY0n6cQ9fHILEEu9rI12SeGyNg9s3r8vsTA">
-<meta name="description" content="Wristless is a free, open-source desktop clock widget for Windows 11, Windows 10, macOS and Linux. Pin it to your desktop or keep it always on top, pick one of 16 watch faces or design your own with AI, and check the time over fullscreen games. About 4 MB of memory.">
-<meta name="keywords" content="desktop clock, clock widget, windows clock widget, always on top clock, oled clock, burn-in protection, clock overlay, desktop widget, watch faces, floating clock, 7 segment clock, solar system clock, free clock app">
+<meta name="description" content="Wristless is a free, open-source desktop clock widget for Windows 11, Windows 10 (also native on ARM PCs like Snapdragon laptops), macOS and Linux. Pin it to your desktop or keep it always on top, pick one of 16 watch faces or design your own with AI, and check the time over fullscreen games. About 4 MB of memory.">
+<meta name="keywords" content="desktop clock, clock widget, windows clock widget, always on top clock, oled clock, burn-in protection, clock overlay, desktop widget, watch faces, floating clock, 7 segment clock, solar system clock, free clock app, windows on arm clock, snapdragon clock widget, arm64 desktop clock">
 <link rel="canonical" href="https://urepthor.github.io/wristless/">
 <meta name="theme-color" content="#16203f">
 <link rel="icon" type="image/png" href="favicon.png">
@@ -33,7 +33,8 @@
   "name": "Wristless",
   "description": "A free, tiny desktop clock widget with custom watch faces. Pin it to the desktop or keep it always on top; design your own faces by hand or with AI.",
   "applicationCategory": "UtilitiesApplication",
-  "operatingSystem": "Windows 10, Windows 11, macOS 11+, Linux",
+  "operatingSystem": "Windows 10, Windows 11 (x64 and ARM64), macOS 11+ (Apple Silicon and Intel), Linux",
+  "processorRequirements": "x64 or ARM64",
   "url": "https://urepthor.github.io/wristless/",
   "downloadUrl": "https://github.com/Urepthor/wristless/releases/latest",
   "image": "https://urepthor.github.io/wristless/img/social.png",
@@ -55,6 +56,8 @@
     "Multiple clocks and time zones",
     "Hides during fullscreen games; Ctrl+Alt+W shows the clock over the game",
     "OLED burn-in protection (one-pixel-per-minute pixel shift) and clocks that only appear when a shortcut is pressed",
+    "Fades when the mouse is over it, or stays faded until you hover it",
+    "Native on Windows on ARM (Snapdragon X and other ARM64 PCs) and on Apple Silicon Macs",
     "About 4 MB of memory and close to 0% CPU",
     "One-click updates, no account and no telemetry"
   ],
@@ -75,6 +78,7 @@
     { "@type": "Question", "name": "Will it get in the way of games?", "acceptedAnswer": { "@type": "Answer", "text": "No. Wristless never takes focus. During fullscreen games, videos and presentations (exclusive or borderless), clocks on that screen hide or pause." } },
     { "@type": "Question", "name": "Can the clock burn into my OLED screen?", "acceptedAnswer": { "@type": "Answer", "text": "Turn on Burn-in protection in Settings. Each clock then moves by one pixel every minute, a few pixels at most, the same pixel shift OLED TVs and always-on watch screens use." } },
     { "@type": "Question", "name": "Can I check the time while playing a fullscreen game?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Press Ctrl+Alt+W (configurable) to show your clocks on top of any fullscreen or borderless game without leaving it. Tap to toggle, or hold to show them only while held." } },
+    { "@type": "Question", "name": "Does Wristless run on Windows on ARM, like Snapdragon laptops?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, natively. Wristless has a separate build for Windows PCs with an ARM processor, such as Snapdragon X Copilot+ laptops, so it doesn't run through emulation. The website's download button picks it automatically in Chrome and Edge, and Wristless keeps updating to the ARM version. Macs with Apple Silicon get a native build too." } },
     { "@type": "Question", "name": "Does Wristless work on Mac and Linux?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, but the macOS and Linux versions are experimental. Windows is the main platform and gets the most testing; on macOS and Linux some features work differently or are missing." } },
     { "@type": "Question", "name": "Can I make my own watch face?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. A watch face is two small text files: an SVG image with placeholders like {time}, and a settings file. Ask any AI chatbot using the built-in prompt, or follow the hand-made guide. Faces can use conditions, colour blending and countdowns." } }
   ]
@@ -219,6 +223,7 @@
     <details><summary>Can I check the time while I'm in a game?</summary><p>Yes. Press <b>Ctrl+Alt+W</b> and your clocks appear on top of the game, fullscreen or borderless, without taking focus away from it. Tap to switch them on and off, or hold the keys to show them only while held. Pick your own keys or mode in <b>Settings → Behaviour</b>. You can also keep a clock hidden everywhere until you press the shortcut.</p></details>
     <details><summary>Can a downloaded watch face harm my computer?</summary><p>No. Faces are drawn as images. Scripts, web content and remote files are ignored, and face logic can only do simple calculations with the clock's own values.</p></details>
     <details><summary>How do I update?</summary><p>Wristless checks for new versions about once a day. When one is out, an <b>Update to …</b> item appears at the top of the right-click and tray menus. There are no popups. One click downloads it, checks it against GitHub's fingerprint, installs it and restarts the clock. On macOS and Linux packages it opens the download page instead.</p></details>
+    <details><summary>Does it run on Windows on ARM, like Snapdragon laptops?</summary><p>Yes, natively. Wristless has a separate build for Windows PCs with an ARM processor, such as Snapdragon X Copilot+ laptops, so it doesn't run through emulation: get the <a href="https://github.com/Urepthor/wristless/releases/latest/download/Wristless-Setup-arm64.exe">installer for ARM</a>. The download button at the top picks it automatically in Chrome and Edge, and Wristless keeps updating to the ARM version. Macs with Apple Silicon get a native build too.</p></details>
     <details><summary>Does it work on Mac and Linux?</summary><p>Yes, but those versions are experimental. Windows is the main platform and gets the most testing. On macOS and Linux some things work differently: on Linux the clock has no right-click menu (use the tray icon), and on GNOME with Wayland a clock can't stay on top or be pinned to the desktop. If something doesn't work, please <a href="https://github.com/Urepthor/wristless/issues">report it</a>.</p></details>
     <details><summary>A clock ended up somewhere I can't reach it.</summary><p>Choose <b>Bring all clocks back to center</b> from the tray icon (or Settings → Behaviour). Wristless also moves clocks back on screen automatically when a monitor is unplugged.</p></details>
     <details><summary>What does Wristless send over the internet?</summary><p>Nothing about you. The only request it makes on its own is the daily update check, which asks GitHub which version is the newest. You can switch it off in <b>Settings → About</b>. Read the <a href="https://github.com/Urepthor/wristless#privacy">privacy statement</a> and the <a href="https://github.com/Urepthor/wristless#code-signing-policy">code signing policy</a>.</p></details>
