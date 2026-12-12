@@ -1,5 +1,6 @@
 name = "Melty"
 author = "Wristless"
+requires = "0.10"  # draws timers and stopwatches
 description = "Time is melting. A droopy, surrealist clock draped over the edge of a table."
 
 [vars]

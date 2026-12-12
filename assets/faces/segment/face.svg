@@ -50,18 +50,25 @@
         <use href="#d" fill-opacity="{M2|seg_d}" stroke-opacity="{M2|seg_d*0.22}"/><use href="#e" fill-opacity="{M2|seg_e}" stroke-opacity="{M2|seg_e*0.22}"/><use href="#f" fill-opacity="{M2|seg_f}" stroke-opacity="{M2|seg_f*0.22}"/>
         <use href="#g" fill-opacity="{M2|seg_g}" stroke-opacity="{M2|seg_g*0.22}"/>
       </g>
-      <g transform="translate(236 20) scale(0.6)">
-        <use href="#a" fill-opacity="{S1|seg_a}" stroke-opacity="{S1|seg_a*0.22}"/><use href="#b" fill-opacity="{S1|seg_b}" stroke-opacity="{S1|seg_b*0.22}"/><use href="#c" fill-opacity="{S1|seg_c}" stroke-opacity="{S1|seg_c*0.22}"/>
-        <use href="#d" fill-opacity="{S1|seg_d}" stroke-opacity="{S1|seg_d*0.22}"/><use href="#e" fill-opacity="{S1|seg_e}" stroke-opacity="{S1|seg_e*0.22}"/><use href="#f" fill-opacity="{S1|seg_f}" stroke-opacity="{S1|seg_f*0.22}"/>
-        <use href="#g" fill-opacity="{S1|seg_g}" stroke-opacity="{S1|seg_g*0.22}"/>
+      <g transform="translate(236 20) scale(0.6)" fill="{small_colour}" stroke="{small_colour}" opacity="{small_opacity}">
+        <use href="#a" fill-opacity="{small1|seg_a}" stroke-opacity="{small1|seg_a*0.22}"/><use href="#b" fill-opacity="{small1|seg_b}" stroke-opacity="{small1|seg_b*0.22}"/><use href="#c" fill-opacity="{small1|seg_c}" stroke-opacity="{small1|seg_c*0.22}"/>
+        <use href="#d" fill-opacity="{small1|seg_d}" stroke-opacity="{small1|seg_d*0.22}"/><use href="#e" fill-opacity="{small1|seg_e}" stroke-opacity="{small1|seg_e*0.22}"/><use href="#f" fill-opacity="{small1|seg_f}" stroke-opacity="{small1|seg_f*0.22}"/>
+        <use href="#g" fill-opacity="{small1|seg_g}" stroke-opacity="{small1|seg_g*0.22}"/>
       </g>
-      <g transform="translate(266 20) scale(0.6)">
-        <use href="#a" fill-opacity="{S2|seg_a}" stroke-opacity="{S2|seg_a*0.22}"/><use href="#b" fill-opacity="{S2|seg_b}" stroke-opacity="{S2|seg_b*0.22}"/><use href="#c" fill-opacity="{S2|seg_c}" stroke-opacity="{S2|seg_c*0.22}"/>
-        <use href="#d" fill-opacity="{S2|seg_d}" stroke-opacity="{S2|seg_d*0.22}"/><use href="#e" fill-opacity="{S2|seg_e}" stroke-opacity="{S2|seg_e*0.22}"/><use href="#f" fill-opacity="{S2|seg_f}" stroke-opacity="{S2|seg_f*0.22}"/>
-        <use href="#g" fill-opacity="{S2|seg_g}" stroke-opacity="{S2|seg_g*0.22}"/>
+      <g transform="translate(266 20) scale(0.6)" fill="{small_colour}" stroke="{small_colour}" opacity="{small_opacity}">
+        <use href="#a" fill-opacity="{small2|seg_a}" stroke-opacity="{small2|seg_a*0.22}"/><use href="#b" fill-opacity="{small2|seg_b}" stroke-opacity="{small2|seg_b*0.22}"/><use href="#c" fill-opacity="{small2|seg_c}" stroke-opacity="{small2|seg_c*0.22}"/>
+        <use href="#d" fill-opacity="{small2|seg_d}" stroke-opacity="{small2|seg_d*0.22}"/><use href="#e" fill-opacity="{small2|seg_e}" stroke-opacity="{small2|seg_e*0.22}"/><use href="#f" fill-opacity="{small2|seg_f}" stroke-opacity="{small2|seg_f*0.22}"/>
+        <use href="#g" fill-opacity="{small2|seg_g}" stroke-opacity="{small2|seg_g*0.22}"/>
       </g>
     </g>
   </g>
+  {if timer_state != 'off'}
+  <g id="wristless-toggle" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-weight="700" fill="{timer_colour}" opacity="{timer_opacity}">
+    <text x="276" y="30" text-anchor="middle" font-size="9" letter-spacing="2">{if timer_kind == 'stopwatch'}WATCH{else}TIMER{end}</text>
+    <text x="292" y="108" text-anchor="end" font-size="12" letter-spacing="1.5">{if timer_state == 'done'}TIME'S UP{elif timer_kind == 'stopwatch'}{unit}{else}{unit} LEFT{end}</text>
+  </g>
+  {else}
   <text x="292" y="108" text-anchor="end" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700"
         letter-spacing="1.5" fill="{led}" fill-opacity="0.8">{ampm} {wd|upper} {day}</text>
+  {end}
 </svg>

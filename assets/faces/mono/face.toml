@@ -1,8 +1,13 @@
 name = "Mono"
 author = "Wristless"
+requires = "0.10"  # draws timers and stopwatches
 description = "Big, thin digital time with the date underneath."
 
 [vars]
 bg = { type = "color", default = "#0e1016", label = "Background" }
 fg = { type = "color", default = "#f4f5f8", label = "Text" }
 accent = { type = "color", default = "#ff6a3d", label = "Accent" }
+
+[computed]
+# The timer or stopwatch (see FACES.md, "Timers and stopwatches").
+timer_line = "timer_kind == 'stopwatch' ? timer_frac : timer_left_frac"

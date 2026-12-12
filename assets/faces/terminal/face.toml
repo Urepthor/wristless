@@ -1,7 +1,13 @@
 name = "Terminal"
 author = "Wristless"
+requires = "0.10"  # draws timers and stopwatches
 description = "A green-screen shell prompt with a blinking cursor."
 
 [vars]
 bg = { type = "color", default = "#05080a", label = "Background" }
 fg = { type = "color", default = "#39ff88", label = "Text" }
+
+[computed]
+# The timer or stopwatch (see FACES.md, "Timers and stopwatches").
+timer_line = "timer_kind == 'stopwatch' ? timer_frac : timer_left_frac"
+height = "timer_state != 'off' ? 150 : 120"

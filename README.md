@@ -76,9 +76,38 @@ To uninstall: **Settings → Apps → Installed apps → Wristless → Uninstall
 - **Settings window:** double-click the tray icon, choose **Settings…**, or start Wristless a second time. Changes apply instantly.
 - **Click-through** makes clicks pass straight through the clock to whatever is underneath. To undo it, use **Unlock all clocks** in the tray menu.
 - **Updates:** about once a day Wristless checks GitHub for a new version. When there is one, **Update to …** appears at the top of the right-click and tray menus. There are no popups. One click updates and restarts it. You can turn the check off in **Settings → About**.
+- **Timers and stopwatches:** right-click a clock → **Timer & stopwatch**. Every built-in face draws them in its own style (a kitchen-timer wedge on Classic, a comet on Solar, an hourglass on Melty…); other faces get a small badge. When a timer runs out the clock flashes and plays a sound until you click it. More below.
 - **Lost a clock?** Choose **Bring all clocks back to center** in the tray menu, click the same button in **Settings → Behaviour**, or run `wristless --bring-back`. Every clock moves to the middle of your main display.
 
 <p align="center"><img src="docs/settings.png" width="560" alt="The Settings window"></p>
+
+## Timers and stopwatches
+
+Start one from a clock's right-click menu (**Timer & stopwatch**), from **Settings → Timers & sounds**, or from the command line. Each clock can run one, and they keep going when Wristless restarts or updates.
+
+- **Your own timers:** name them, set how long (`25m`, `1h30m`, `90s`, `4:30`), give each its own sound, and let them repeat by themselves.
+- **How it shows,** per clock: drawn by the face (every built-in face has its own design), a badge under or above the clock, or not at all. Rings, Progress and Segment have their own **Timer** colour in Settings → Appearance.
+- **When a timer runs out,** the clock flashes and plays a sound: built-in chime, bell, digital, marimba or soft (made for Wristless, free to use), or your own **.mp3 or .wav**: put it in the sounds folder (Settings → Timers & sounds → Open sounds folder). Choose the volume, how many times it plays, and how long the clock flashes. Click the clock to stop it. Clocks that only show with the shortcut pop up while their timer rings, but never over a fullscreen game.
+- **Buttons on the clock:** click the timer on any built-in face to pause or resume it; the badge has pause/resume and stop buttons. Your own faces (and your own badge) can have any buttons you like, even a "start Focus" button that's always there: see [FACES.md](assets/FACES.md#timers-and-stopwatches).
+- **Keyboard shortcuts** (Settings → Timers & sounds): give any of pause/resume, start a stopwatch, start one of your timers, add time, start over, stop or dismiss its own keys. They work anywhere, even in fullscreen games, without taking focus. None are set until you choose keys, so they never clash with your other programs.
+- **Cost:** a clock without a timer does no timer work at all. A running timer redraws once a second, like a face that shows seconds.
+
+### Connect timers to anything
+
+- **A command on every event:** set `timer_command` (Settings → Timers & sounds → Connect other apps). It runs when a timer or stopwatch starts, pauses, resumes, gets more time, rings or stops, with the details in environment variables: `WRISTLESS_EVENT` (`start`, `pause`, `resume`, `add`, `done`, `stop`), `WRISTLESS_CLOCK`, `WRISTLESS_KIND` (`timer` or `stopwatch`), `WRISTLESS_LABEL`, `WRISTLESS_SECONDS` (left or counted) and `WRISTLESS_TOTAL`. Flash a smart light, post to a webhook, pause your music, log your focus time:
+  ```toml
+  timer_command = 'curl -s -d "%WRISTLESS_LABEL% %WRISTLESS_EVENT%" https://ntfy.sh/my-timers'   # Windows
+  timer_command = 'curl -s -d "$WRISTLESS_LABEL $WRISTLESS_EVENT" https://ntfy.sh/my-timers'     # macOS, Linux
+  ```
+- **A status file:** `timers.json` next to `settings.toml` holds every timer, rewritten only when something changes. Running timers carry `ends_at` (stopwatches `started_at`) as a Unix time, so status bars and scripts can count down by themselves. `wristless --timer status` prints it.
+- **Control from anywhere** (hotkey tools, stream decks, scripts):
+  ```sh
+  wristless --timer start 25m --label Focus     # a duration, or the name of one of your timers: --timer start Tea
+  wristless --timer stopwatch
+  wristless --timer toggle                      # pause / resume (or dismiss a ringing timer)
+  wristless --timer add 5m
+  wristless --timer reset                       # also: pause, resume, dismiss; add --clock c2 for another clock
+  ```
 
 ## Built-in watch faces
 
@@ -89,7 +118,7 @@ To uninstall: **Settings → Apps → Installed apps → Wristless → Uninstall
 | <img src="docs/faces/terminal.png" height="90"><br>**Terminal** | <img src="docs/faces/segment.png" height="90"><br>**Segment**: 7-segment LEDs | <img src="docs/faces/binary.png" height="130"><br>**Binary** |
 | <img src="docs/faces/solar.png" height="200"><br>**Solar**: the planets where they really are right now | <img src="docs/faces/progress.png" height="130"><br>**Progress**: how much of the day, week, month and year is gone | <img src="docs/faces/melty.png" height="130"><br>**Melty**: time is melting |
 | <img src="docs/faces/vibes.png" height="120"><br>**Vibes**: "Coffee o'clock", "Food coma"… | <img src="docs/faces/weekend.png" height="110"><br>**Weekend**: the only countdown that matters | <img src="docs/faces/sky.png" height="130"><br>**Sky**: sun by day, sunsets, and the real moon phase at night |
-| <img src="docs/faces/countdown.png" height="110"><br>**Countdown**: to any date you set in Settings | | |
+| <img src="docs/faces/countdown.png" height="110"><br>**Countdown**: to any date you set in Settings | <img src="docs/faces/focus.png" height="110"><br>**Focus**: a timer with buttons right on the clock | <img src="docs/faces/chrono.png" height="150"><br>**Chrono**: an analog stopwatch: click the crown and pushers |
 
 Every face can be recoloured in **Settings → Appearance**. The Solar face calculates the real positions of the planets and the Moon on your computer, using NASA JPL's orbital elements; it's accurate to about a degree, with no internet needed.
 
@@ -121,9 +150,11 @@ The friendly step-by-step guide **[HOW-TO-MAKE-FACES.md](assets/HOW-TO-MAKE-FACE
 ```sh
 wristless --faces-dir                                    # where faces live
 wristless --bring-back                                   # move all clocks to the middle of the main display
+wristless --timer start 25m                              # timers and stopwatches, see above
 wristless --reference                                    # every placeholder and function a face can use
 wristless --check-face my-face                           # lists any problems
 wristless --render-face my-face preview.png --time 10:09:30   # renders a PNG preview
+wristless --render-face my-face t.png --set timer_state=running --set timer=4:59   # try any placeholder value
 ```
 
 Faces folder locations:
@@ -144,6 +175,27 @@ burn_in_protection = false  # OLED screens: shift every clock a pixel each minut
 shortcut = "Ctrl+Alt+W"   # shows every clock over everything; "" turns it off
 shortcut_mode = "tap-or-hold"   # "tap-or-hold", "toggle" or "hold"
 grab_key = "ctrl"         # "ctrl", "shift" or "alt": hold to grab a faded clock that lets clicks through
+timer_command = ""        # run on every timer event (see "Connect timers to anything")
+
+[alarm]                   # when a timer runs out
+sound = "chime"           # chime, bell, digital, marimba, soft, a file in the sounds folder, a full path, or "none"
+volume = 80
+plays = 3                 # how many times the sound plays; 0 = until you dismiss it
+every = 4                 # seconds between plays
+flash_for = 600           # seconds the clock flashes; 0 = until you click it
+show_hidden_clocks = true # show clocks that only appear with the shortcut while their timer rings
+
+[[timer]]                 # your timers, in menu order
+name = "Tea"
+duration = "3m"           # 25m, 1h30m, 90s, 4:30…
+sound = ""                # empty = the [alarm] sound
+repeat = false            # start again by itself when it runs out
+
+[[timer_key]]             # keyboard shortcuts for timers
+keys = "Ctrl+Alt+T"       # empty = not set
+action = "toggle"         # toggle (pause/resume, or start a stopwatch), stopwatch, start, add, restart, reset, dismiss
+what = ""                 # start: one of your timers or a duration ("Tea", "25m"); add: how much ("1m")
+clock = ""                # empty = the clock with a timer, or the first clock
 
 [[clock]]
 face = "classic"
@@ -163,6 +215,7 @@ faded_opacity = 0.2       # how opaque it is while faded
 faded_click_through = false  # true = clicks go through while faded
 fade_animation = true
 only_with_shortcut = false  # true = hidden until you press the shortcut
+timer_display = "face"    # "face" (the face draws it, or the badge if it can't), "badge", "badge-above" or "off"
 
 [clock.vars]              # colour overrides for this face
 accent = "#ff6a3d"

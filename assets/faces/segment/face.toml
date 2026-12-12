@@ -1,7 +1,18 @@
 name = "Segment"
 author = "Wristless"
+requires = "0.10"  # draws timers and stopwatches
 description = "A glowing 7-segment LED clock, like an old alarm clock."
 
 [vars]
 bg = { type = "color", default = "#0c0c0e", label = "Background" }
 led = { type = "color", default = "#ff2d2d", label = "LEDs" }
+timer_colour = { type = "color", default = "#ffb000", label = "Timer digits" }
+
+[computed]
+# The timer or stopwatch (see FACES.md, "Timers and stopwatches").
+# The small digits: seconds normally; with a timer, its minutes (seconds in the last minute, hours from an hour up).
+small1 = "timer_state == 'off' ? S1 : timer_secs < 60 ? timer_D3 : timer_D1"
+small2 = "timer_state == 'off' ? S2 : timer_secs < 60 ? timer_D4 : timer_D2"
+small_colour = "timer_state == 'off' ? led : timer_colour"
+small_opacity = "timer_state == 'off' ? 1 : timer_opacity"
+unit = "timer_secs >= 3600 ? 'HRS' : timer_secs < 60 ? 'SEC' : 'MIN'"

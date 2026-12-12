@@ -8,10 +8,13 @@ use std::time::{Duration, Instant, SystemTime};
 use eframe::egui::{self, Color32, RichText, TextureHandle, TextureOptions, vec2};
 
 use crate::clock::{self, DATE_PRESETS};
-use crate::config::{ClockCfg, Config, DEFAULT_SHORTCUT, GrabKey, HourFormat, Hover, Mode, Paths, ShortcutMode, Show, State, mtime};
+use crate::config::{
+    ClockCfg, Config, DEFAULT_SHORTCUT, GrabKey, HourFormat, Hover, Mode, Paths, Preset, ShortcutMode, Show, State, TIMER_KEY_ACTIONS,
+    TimerDisplay, TimerKey, mtime,
+};
 use crate::face::{FACES_MD, Library, VarKind};
 use crate::render::{self, Renderer};
-use crate::util;
+use crate::{sound, timer, util};
 
 const TIMEZONES: &[&str] = &[
     "UTC",
@@ -44,6 +47,7 @@ enum Tab {
     Appearance,
     Face,
     Behaviour,
+    Timers,
     About,
 }
 
@@ -69,6 +73,11 @@ struct SettingsApp {
     /// Waiting for the user to press a new shortcut.
     recording_shortcut: bool,
     shortcut_error: Option<String>,
+    /// Waiting for keys for this timer shortcut (its position in the list).
+    recording_timer_key: Option<usize>,
+    timer_key_error: Option<String>,
+    /// Plays "Test" sounds.
+    player: sound::Player,
 }
 
 pub fn run(paths: Paths, clock_id: Option<String>, tab: Option<String>) -> ExitCode {
@@ -112,6 +121,7 @@ impl SettingsApp {
                 Some("appearance") => Tab::Appearance,
                 Some("face") => Tab::Face,
                 Some("behaviour") => Tab::Behaviour,
+                Some("timers") => Tab::Timers,
                 Some("about") => Tab::About,
                 _ => Tab::Clock,
             },
@@ -121,6 +131,9 @@ impl SettingsApp {
             update_requested: false,
             recording_shortcut: false,
             shortcut_error: None,
+            recording_timer_key: None,
+            timer_key_error: None,
+            player: sound::Player::default(),
             custom_date,
             load_error,
             selected,
@@ -583,6 +596,293 @@ impl SettingsApp {
         });
     }
 
+    /// Ask the running clock to do something with a timer (it picks it up within a second).
+    fn timer_request(&self, cmd: &str, what: &str) {
+        let req = timer::Request { cmd: cmd.into(), what: what.into(), clock: self.selected.clone(), ..timer::Request::default() };
+        let _ = timer::send(&self.paths.timer_request, &req);
+    }
+
+    fn timers_tab(&mut self, ui: &mut egui::Ui) {
+        let sounds = sound::choices(&self.paths.sounds);
+        let face_draws = self.cfg.clock(&self.selected).is_some_and(|c| self.lib.get(&c.face).uses_timer);
+        if let Some(c) = self.cfg.clock_mut(&self.selected) {
+            ui.heading("This clock");
+            ui.horizontal_wrapped(|ui| {
+                ui.label("Show timers and stopwatches:");
+                ui.radio_value(&mut c.timer_display, TimerDisplay::Face, "In the face")
+                    .on_hover_text("Faces with a timer design of their own draw it themselves; other faces get the badge");
+                ui.radio_value(&mut c.timer_display, TimerDisplay::Badge, "Badge under the clock");
+                ui.radio_value(&mut c.timer_display, TimerDisplay::BadgeAbove, "Badge above it");
+                ui.radio_value(&mut c.timer_display, TimerDisplay::Off, "Don't show").on_hover_text("It still rings when it runs out");
+            });
+            if c.timer_display == TimerDisplay::Face && !face_draws {
+                ui.label(RichText::new("This face has no timer design of its own, so it uses the badge.").weak());
+            }
+        }
+        ui.horizontal_wrapped(|ui| {
+            if ui.button("Start a stopwatch").clicked() {
+                self.timer_request("stopwatch", "");
+            }
+            if ui.button("Pause / resume").clicked() {
+                self.timer_request("toggle", "");
+            }
+            if ui.button("Stop").on_hover_text("Cancels the timer or stopwatch on this clock, or dismisses one that rings").clicked() {
+                self.timer_request("reset", "");
+            }
+        });
+
+        ui.add_space(10.0);
+        ui.heading("Timers");
+        ui.label(
+            RichText::new("Start them from a clock's right-click menu, with Start here, or with: wristless --timer start NAME").weak(),
+        );
+        let mut remove = None;
+        let mut start = None;
+        egui::Grid::new("presets").num_columns(6).spacing([8.0, 6.0]).show(ui, |ui| {
+            for h in ["Name", "How long", "Sound", "Repeat", "", ""] {
+                ui.label(RichText::new(h).weak());
+            }
+            ui.end_row();
+            for (i, p) in self.cfg.timers.iter_mut().enumerate() {
+                ui.add_sized([110.0, 22.0], egui::TextEdit::singleline(&mut p.name).hint_text("Name"));
+                let valid = timer::parse_duration(&p.duration).is_some();
+                let edit = egui::TextEdit::singleline(&mut p.duration).desired_width(70.0).hint_text("10m");
+                let edit = if valid { edit } else { edit.text_color(Color32::LIGHT_RED) };
+                ui.add_sized([64.0, 22.0], edit).on_hover_text("For example 25m, 1h30m, 90s or 4:30 (minutes:seconds)");
+                sound_picker(ui, ("sound", i), &mut p.sound, &sounds, true);
+                ui.checkbox(&mut p.repeat, "").on_hover_text("Start again by itself when it runs out (it still rings)");
+                if ui.add_enabled(valid, egui::Button::new("Start")).on_hover_text("Start it on this clock").clicked() {
+                    start = Some(i);
+                }
+                if ui.button("Remove").clicked() {
+                    remove = Some(i);
+                }
+                ui.end_row();
+            }
+        });
+        if let Some(i) = start {
+            self.timer_request("start", &i.to_string());
+        }
+        if let Some(i) = remove {
+            self.cfg.timers.remove(i);
+        }
+        ui.horizontal_wrapped(|ui| {
+            if ui.button("+ Add a timer").clicked() {
+                self.cfg.timers.push(Preset { duration: "10m".into(), ..Preset::default() });
+            }
+            if self.cfg.timers != crate::config::default_presets() && ui.button("Restore the default timers").clicked() {
+                self.cfg.timers = crate::config::default_presets();
+            }
+        });
+
+        ui.add_space(10.0);
+        self.timer_keys_ui(ui);
+
+        ui.add_space(10.0);
+        ui.heading("When a timer runs out");
+        let mut test = None;
+        let a = &mut self.cfg.alarm;
+        egui::Grid::new("alarm").num_columns(2).spacing([16.0, 10.0]).show(ui, |ui| {
+            ui.label("Sound");
+            ui.horizontal(|ui| {
+                sound_picker(ui, "alarm-sound", &mut a.sound, &sounds, false);
+                if ui.button("Test").clicked() {
+                    test = Some(a.sound.clone());
+                }
+            });
+            ui.end_row();
+            ui.label("Volume");
+            ui.add(egui::Slider::new(&mut a.volume, 0..=100).suffix("%"));
+            ui.end_row();
+            ui.label("Play it");
+            ui.horizontal(|ui| {
+                ui.add(egui::DragValue::new(&mut a.plays).range(0..=50).suffix(" times"));
+                ui.label("every");
+                ui.add(egui::DragValue::new(&mut a.every).range(1..=120).suffix(" s"));
+                ui.label(RichText::new("(0 times: until you dismiss it)").weak());
+            });
+            ui.end_row();
+            ui.label("Flash for");
+            ui.horizontal(|ui| {
+                let mut minutes = a.flash_for / 60;
+                if ui.add(egui::DragValue::new(&mut minutes).range(0..=600).suffix(" min")).changed() {
+                    a.flash_for = minutes * 60;
+                }
+                ui.label(RichText::new("(0: until you click it)").weak());
+            });
+            ui.end_row();
+        });
+        ui.checkbox(&mut a.show_hidden_clocks, "Show clocks that only appear with the shortcut while their timer rings")
+            .on_hover_text("Never over fullscreen games: there it only plays the sound.");
+        if let Some(name) = test {
+            match sound::resolve(&name, &self.paths.sounds) {
+                Some(path) => self.player.play(&path, self.cfg.alarm.volume),
+                None => self.player.stop(),
+            }
+        }
+        ui.horizontal_wrapped(|ui| {
+            if ui.button("Open sounds folder").clicked() {
+                let _ = std::fs::create_dir_all(&self.paths.sounds);
+                util::open_path(&self.paths.sounds.to_string_lossy());
+            }
+            ui.label(RichText::new("Put your own .mp3 or .wav files in it: they appear in the sound lists.").weak());
+        });
+
+        ui.add_space(10.0);
+        ui.heading("Connect other apps");
+        ui.label(
+            "Run a command whenever a timer or stopwatch starts, pauses, resumes, rings or stops: flash a smart light, \
+             post to a webhook, pause your music, log your focus time…",
+        );
+        ui.horizontal(|ui| {
+            ui.add(
+                egui::TextEdit::singleline(&mut self.cfg.timer_command)
+                    .desired_width(ui.available_width() - 70.0)
+                    .hint_text(if cfg!(windows) {
+                        "e.g. curl -d %WRISTLESS_EVENT% https://ntfy.sh/my-timers"
+                    } else {
+                        "e.g. curl -d \"$WRISTLESS_EVENT\" https://ntfy.sh/my-timers"
+                    })
+                    .font(egui::TextStyle::Monospace),
+            );
+            if ui.add_enabled(!self.cfg.timer_command.trim().is_empty(), egui::Button::new("Test")).clicked() {
+                let now = timer::now();
+                let run = timer::Run::timer("Test", 60, "", false, now);
+                timer::run_hook(&self.cfg.timer_command, "test", &self.selected, &run, now, &self.paths.timers_json);
+            }
+        });
+        egui::CollapsingHeader::new("How it works").show(ui, |ui| {
+            let var = |n: &str| if cfg!(windows) { format!("%{n}%") } else { format!("${n}") };
+            ui.label(format!(
+                "The command gets the details in environment variables: {} (start, pause, resume, add, done, stop or test), {}, \
+                 {} (timer or stopwatch), {}, {} (left or counted) and {}.",
+                var("WRISTLESS_EVENT"),
+                var("WRISTLESS_CLOCK"),
+                var("WRISTLESS_KIND"),
+                var("WRISTLESS_LABEL"),
+                var("WRISTLESS_SECONDS"),
+                var("WRISTLESS_TOTAL")
+            ));
+            ui.label(format!(
+                "Status bars and scripts can also read every timer from {} (rewritten only when something changes; running \
+                 timers carry ends_at as a Unix time), or print it with: wristless --timer status",
+                self.paths.timers_json.display()
+            ));
+            ui.label(
+                "And anything that can run a program (hotkey tools, stream decks, scripts) can drive the timers: \
+                 wristless --timer start 25m, --timer start Tea, --timer stopwatch, --timer toggle, --timer add 5m, \
+                 --timer reset. Add --clock c2 for another clock.",
+            );
+        });
+    }
+
+    fn timer_keys_ui(&mut self, ui: &mut egui::Ui) {
+        ui.heading("Keyboard shortcuts");
+        ui.label(
+            RichText::new(
+                "Work anywhere, even in fullscreen games, without taking focus. They act on the clock with a timer, \
+                 or the first clock. Pause / resume also starts a stopwatch when nothing runs.",
+            )
+            .weak(),
+        );
+        if let Some(i) = self.recording_timer_key
+            && let Some(result) = ui.input(|inp| recorded_shortcut(&inp.events))
+        {
+            self.recording_timer_key = None;
+            self.timer_key_error = None;
+            match result {
+                Ok(text) => {
+                    let used_here = text == self.cfg.shortcut
+                        || self.cfg.timer_keys.iter().enumerate().any(|(j, k)| j != i && k.keys.eq_ignore_ascii_case(&text));
+                    let unchanged = self.cfg.timer_keys.get(i).is_some_and(|k| k.keys == text);
+                    if used_here {
+                        self.timer_key_error = Some(format!("{text} is already used by another Wristless shortcut."));
+                    } else if !unchanged {
+                        match crate::shortcut::check_available(&text) {
+                            Ok(()) => {
+                                if let Some(k) = self.cfg.timer_keys.get_mut(i) {
+                                    k.keys = text;
+                                }
+                            }
+                            Err(e) => self.timer_key_error = Some(e),
+                        }
+                    }
+                }
+                Err(Some(e)) => self.timer_key_error = Some(e),
+                Err(None) => {} // cancelled
+            }
+        }
+        let names: Vec<String> = self.cfg.timers.iter().map(|p| p.name.clone()).filter(|n| !n.trim().is_empty()).collect();
+        let recording = self.recording_timer_key;
+        let mut record = None;
+        let mut remove = None;
+        egui::Grid::new("timer-keys").num_columns(4).spacing([8.0, 6.0]).show(ui, |ui| {
+            for (i, k) in self.cfg.timer_keys.iter_mut().enumerate() {
+                if recording == Some(i) {
+                    ui.add_sized(
+                        [130.0, 22.0],
+                        egui::Button::new(RichText::new("Press keys… (Esc)").color(Color32::from_rgb(0xff, 0xb0, 0x40))),
+                    );
+                    ui.ctx().request_repaint();
+                } else {
+                    let text =
+                        if k.keys.trim().is_empty() { RichText::new("Set keys…").weak() } else { RichText::new(&k.keys).monospace() };
+                    if ui.add_sized([130.0, 22.0], egui::Button::new(text)).on_hover_text("Click, then press the keys").clicked() {
+                        record = Some(i);
+                    }
+                }
+                let label = TIMER_KEY_ACTIONS.iter().find(|(a, _)| *a == k.action).map_or(k.action.as_str(), |(_, l)| *l);
+                egui::ComboBox::from_id_salt(("timer-key-action", i)).selected_text(label).width(150.0).show_ui(ui, |ui| {
+                    for (action, label) in TIMER_KEY_ACTIONS {
+                        let r = ui.selectable_value(&mut k.action, action.to_string(), *label);
+                        if *action == "toggle" {
+                            r.on_hover_text("Starts a stopwatch if nothing runs, and dismisses a ringing timer");
+                        }
+                    }
+                });
+                match k.action.as_str() {
+                    "start" => {
+                        egui::ComboBox::from_id_salt(("timer-key-what", i)).selected_text(&k.what).width(90.0).show_ui(ui, |ui| {
+                            for n in &names {
+                                ui.selectable_value(&mut k.what, n.clone(), n);
+                            }
+                        });
+                    }
+                    "add" => {
+                        let valid = timer::parse_duration(&k.what).is_some();
+                        let edit = egui::TextEdit::singleline(&mut k.what).hint_text("1m");
+                        let edit = if valid { edit } else { edit.text_color(Color32::LIGHT_RED) };
+                        ui.add_sized([90.0, 22.0], edit).on_hover_text("How much: 1m, 5m, 30s…");
+                    }
+                    _ => drop(ui.label("")),
+                }
+                ui.horizontal(|ui| {
+                    if !k.keys.is_empty() && ui.button("Clear").clicked() {
+                        k.keys.clear();
+                    }
+                    if ui.button("Remove").clicked() {
+                        remove = Some(i);
+                    }
+                });
+                ui.end_row();
+            }
+        });
+        if let Some(i) = record {
+            self.recording_timer_key = Some(i);
+            self.timer_key_error = None;
+        }
+        if let Some(i) = remove {
+            self.cfg.timer_keys.remove(i);
+            self.recording_timer_key = None;
+        }
+        if let Some(e) = &self.timer_key_error {
+            ui.colored_label(Color32::LIGHT_RED, e);
+        }
+        if ui.button("+ Add a shortcut").clicked() {
+            self.cfg.timer_keys.push(TimerKey { action: "toggle".into(), ..TimerKey::default() });
+        }
+    }
+
     fn about_tab(&mut self, ui: &mut egui::Ui) {
         ui.heading(format!("Wristless {}", env!("CARGO_PKG_VERSION")));
         ui.label("A tiny desktop clock with AI-friendly watch faces. Free and open source (MIT).");
@@ -702,6 +1002,7 @@ impl eframe::App for SettingsApp {
                 (Tab::Appearance, "Appearance"),
                 (Tab::Face, "Watch face"),
                 (Tab::Behaviour, "Behaviour"),
+                (Tab::Timers, "Timers & sounds"),
                 (Tab::About, "About"),
             ] {
                 if ui.add_sized([124.0, 30.0], egui::Button::selectable(self.tab == tab, label)).clicked() {
@@ -711,7 +1012,7 @@ impl eframe::App for SettingsApp {
         });
 
         egui::CentralPanel::default_margins().show(ui, |ui| {
-            if self.cfg.clock(&self.selected).is_none() && !matches!(self.tab, Tab::Behaviour | Tab::About) {
+            if self.cfg.clock(&self.selected).is_none() && !matches!(self.tab, Tab::Behaviour | Tab::Timers | Tab::About) {
                 ui.label("There are no clocks. Click \"+ Add clock\" above.");
                 return;
             }
@@ -724,6 +1025,7 @@ impl eframe::App for SettingsApp {
                 Tab::Appearance => self.appearance_tab(ui),
                 Tab::Face => self.face_tab(ui),
                 Tab::Behaviour => self.behaviour_tab(ui),
+                Tab::Timers => self.timers_tab(ui),
                 Tab::About => self.about_tab(ui),
             });
         });
@@ -732,6 +1034,24 @@ impl eframe::App for SettingsApp {
             self.save();
         }
     }
+}
+
+/// A list of sounds: the built-ins, your own files, "none" and (for timers) "same as the alarm".
+fn sound_picker(ui: &mut egui::Ui, id: impl std::hash::Hash + std::fmt::Debug, value: &mut String, sounds: &[String], allow_default: bool) {
+    let shown = match value.as_str() {
+        "" if allow_default => "Alarm sound".to_string(),
+        "" | "none" => "None".to_string(),
+        v => std::path::Path::new(v).file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_else(|| v.to_string()),
+    };
+    egui::ComboBox::from_id_salt(id).selected_text(shown).width(120.0).show_ui(ui, |ui| {
+        if allow_default {
+            ui.selectable_value(value, String::new(), "Alarm sound").on_hover_text("The sound set under \"When a timer runs out\"");
+        }
+        for name in sounds {
+            ui.selectable_value(value, name.clone(), name);
+        }
+        ui.selectable_value(value, "none".to_string(), "None");
+    });
 }
 
 fn ai_prompt() -> String {

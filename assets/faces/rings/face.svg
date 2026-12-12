@@ -7,9 +7,18 @@
     <circle cx="110" cy="110" r="83" stroke="{fg}" stroke-opacity="0.85" stroke-width="6" stroke-dasharray="{min_frac*521.5} 999"/>
     <circle cx="110" cy="110" r="72" stroke="{fg}" stroke-opacity="0.08" stroke-width="3"/>
     <circle cx="110" cy="110" r="72" stroke="{accent}" stroke-opacity="0.7" stroke-width="3" stroke-dasharray="{sec_frac*452.4} 999"/>
+    {if timer_state != 'off'}
+    <circle cx="110" cy="110" r="105" stroke="{timer_colour}" stroke-opacity="0.18" stroke-width="3"/>
+    <circle cx="110" cy="110" r="105" stroke="{timer_colour}" stroke-width="3" opacity="{timer_opacity}" stroke-dasharray="{= (timer_kind == 'stopwatch' ? timer_frac : timer_left_frac) * 659.7} 999"/>
+    {end}
   </g>
   <text x="110" y="120" text-anchor="middle" font-family="Segoe UI, Inter, Helvetica Neue, Arial, sans-serif"
         font-size="38" font-weight="600" fill="{fg}">{hour}:{mm}</text>
+  {if timer_state != 'off'}
+  <text id="wristless-toggle" x="110" y="144" text-anchor="middle" font-family="Segoe UI, Inter, Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="2"
+        fill="{timer_colour}" opacity="{timer_opacity}">{timer_label|upper} · {if timer_state == 'done'}DONE{else}{timer}{end}</text>
+  {else}
   <text x="110" y="144" text-anchor="middle" font-family="Segoe UI, Inter, Helvetica Neue, Arial, sans-serif"
         font-size="12" letter-spacing="2" fill="{fg}" fill-opacity="0.6">{wd|upper} {day} {ampm}</text>
+  {end}
 </svg>

@@ -3,8 +3,11 @@
 
 use tray_icon::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 
+use std::collections::BTreeMap;
+
 use crate::config::{ClockCfg, Config, Hover, Mode};
 use crate::face::Library;
+use crate::timer::{self, Kind, Phase, Run};
 use crate::update::{self, Status};
 
 #[derive(Debug, Clone)]
@@ -47,8 +50,47 @@ pub fn update_items(status: &Status) -> Vec<Item> {
     }
 }
 
+/// The timer submenu for a clock, titled with what's running: "Tea 2:41" in the right-click menu,
+/// which is built when it opens; just "Tea" in the tray menu, which would show a stale time.
+fn timer_items(id: &str, cfg: &Config, run: Option<&Run>, live: bool) -> Item {
+    let a = |what: &str, label: &str| act(format!("clk:{id}:timer:{what}"), label);
+    let mut items = Vec::new();
+    let title = match run {
+        None => "Timer & stopwatch".to_string(),
+        Some(r) => {
+            let note = match r.phase() {
+                Phase::Running => "",
+                Phase::Paused => " (paused)",
+                Phase::Done => " (time's up)",
+            };
+            let time = if live { format!(" {}", timer::clock_text(r.secs(timer::now()))) } else { String::new() };
+            format!("{}{time}{note}", r.label)
+        }
+    };
+    if let Some(r) = run {
+        match r.phase() {
+            Phase::Done => items.extend([a("dismiss", "Dismiss"), a("restart", "Start it again")]),
+            phase => {
+                items.push(if phase == Phase::Running { a("pause", "Pause") } else { a("resume", "Resume") });
+                if r.kind == Kind::Timer {
+                    items.extend([a("add:1m", "Add 1 minute"), a("add:5m", "Add 5 minutes")]);
+                }
+                items.push(a("restart", "Start over"));
+                items.push(a("reset", if r.kind == Kind::Timer { "Cancel the timer" } else { "Stop the stopwatch" }));
+            }
+        }
+        items.push(Item::Sep);
+    }
+    items.push(a("stopwatch", "Start a stopwatch"));
+    for (i, p) in cfg.timers.iter().enumerate() {
+        items.push(act(format!("clk:{id}:timer:start:{i}"), format!("Start {}", p.title())));
+    }
+    items.extend([Item::Sep, a("edit", "Edit timers, sounds and display…")]);
+    Item::Sub(title, items)
+}
+
 /// The menu for one clock: right-click on it (with `update` news on top), or its submenu in the tray.
-pub fn clock_items(c: &ClockCfg, cfg: &Config, lib: &Library, update: Option<&Status>) -> Vec<Item> {
+pub fn clock_items(c: &ClockCfg, cfg: &Config, lib: &Library, update: Option<&Status>, run: Option<&Run>) -> Vec<Item> {
     let shortcut = cfg.shortcut.as_str();
     let id = &c.id;
     let faces = lib.faces.iter().map(|f| check(format!("clk:{id}:face:{}", f.id), f.name.clone(), f.id == c.face)).collect();
@@ -56,6 +98,8 @@ pub fn clock_items(c: &ClockCfg, cfg: &Config, lib: &Library, update: Option<&St
     let sizes = SIZES.iter().map(|(p, n)| check(format!("clk:{id}:size:{p}"), format!("{n} ({p}%)"), *p == pct)).collect();
     let mut items = update.map(update_items).unwrap_or_default();
     items.extend([
+        timer_items(id, cfg, run, update.is_some()),
+        Item::Sep,
         check(format!("clk:{id}:top"), "Always on top", c.mode == Mode::Floating),
         check(format!("clk:{id}:desk"), "Pin to desktop", c.mode == Mode::Desktop),
         check(format!("clk:{id}:lock"), "Lock position", c.locked),
@@ -99,12 +143,12 @@ pub fn clock_items(c: &ClockCfg, cfg: &Config, lib: &Library, update: Option<&St
     items
 }
 
-pub fn tray_items(cfg: &Config, lib: &Library, update: &Status) -> Vec<Item> {
+pub fn tray_items(cfg: &Config, lib: &Library, update: &Status, timers: &BTreeMap<String, Run>) -> Vec<Item> {
     let mut items = vec![Item::Label(format!("Wristless {}", env!("CARGO_PKG_VERSION"))), Item::Sep];
     items.extend(update_items(update));
     for (i, c) in cfg.clocks.iter().enumerate() {
         let name = if c.label.is_empty() { format!("Clock {}", i + 1) } else { c.label.clone() };
-        items.push(Item::Sub(format!("{name} · {}", lib.get(&c.face).name), clock_items(c, cfg, lib, None)));
+        items.push(Item::Sub(format!("{name} · {}", lib.get(&c.face).name), clock_items(c, cfg, lib, None, timers.get(&c.id))));
     }
     if !cfg.clocks.is_empty() {
         items.push(act("app:center", "Bring all clocks back to center"));

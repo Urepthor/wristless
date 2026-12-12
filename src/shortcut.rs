@@ -61,17 +61,20 @@ impl Peek {
     }
 }
 
-/// The registered system-wide shortcut.
+/// The registered system-wide shortcuts: "show over everything", and the timer shortcuts.
 pub struct Shortcut {
     manager: Option<GlobalHotKeyManager>,
     registered: Option<HotKey>,
     text: String,
+    /// Timer shortcuts: (hotkey, its position in the settings list).
+    timer_keys: Vec<(HotKey, usize)>,
+    timer_texts: Vec<String>,
 }
 
 impl Shortcut {
     pub fn new() -> Self {
         let manager = GlobalHotKeyManager::new().map_err(|e| eprintln!("keyboard shortcuts are unavailable: {e}")).ok();
-        Shortcut { manager, registered: None, text: String::new() }
+        Shortcut { manager, registered: None, text: String::new(), timer_keys: Vec::new(), timer_texts: Vec::new() }
     }
 
     /// Register `text` (empty for none) in place of the previous shortcut.
@@ -95,6 +98,35 @@ impl Shortcut {
 
     pub fn is(&self, id: u32) -> bool {
         self.registered.is_some_and(|hk| hk.id() == id)
+    }
+
+    /// Register the timer shortcuts (`keys` per entry, empty for none). Keys already taken, by the
+    /// other shortcut, an earlier entry or another program, are skipped.
+    pub fn set_timer_keys(&mut self, keys: &[String]) {
+        if keys == self.timer_texts.as_slice() {
+            return;
+        }
+        self.timer_texts = keys.to_vec();
+        let Some(manager) = &self.manager else { return };
+        for (hk, _) in self.timer_keys.drain(..) {
+            let _ = manager.unregister(hk);
+        }
+        for (i, text) in keys.iter().enumerate() {
+            let Ok(hk) = parse(text) else { continue };
+            let taken = self.registered.is_some_and(|r| r.id() == hk.id()) || self.timer_keys.iter().any(|(k, _)| k.id() == hk.id());
+            if text.trim().is_empty() || taken {
+                continue;
+            }
+            match manager.register(hk) {
+                Ok(()) => self.timer_keys.push((hk, i)),
+                Err(e) => eprintln!("timer shortcut {text}: {e}"),
+            }
+        }
+    }
+
+    /// Which timer shortcut (its position in the settings list) a key press belongs to.
+    pub fn timer_key(&self, id: u32) -> Option<usize> {
+        self.timer_keys.iter().find(|(hk, _)| hk.id() == id).map(|(_, i)| *i)
     }
 }
 

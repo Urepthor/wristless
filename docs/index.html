@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wristless – Free Desktop Clock Widget for Windows 11, macOS &amp; Linux</title>
 <meta name="google-site-verification" content="NWf4NIXqPY0n6cQ9fHILEEu9rI12SeGyNg9s3r8vsTA">
-<meta name="description" content="Wristless is a free, open-source desktop clock widget for Windows 11, Windows 10 (also native on ARM PCs like Snapdragon laptops), macOS and Linux. Pin it to your desktop or keep it always on top, pick one of 16 watch faces or design your own with AI, and check the time over fullscreen games. About 4 MB of memory.">
-<meta name="keywords" content="desktop clock, clock widget, windows clock widget, always on top clock, oled clock, burn-in protection, clock overlay, desktop widget, watch faces, floating clock, 7 segment clock, solar system clock, free clock app, windows on arm clock, snapdragon clock widget, arm64 desktop clock">
+<meta name="description" content="Wristless is a free, open-source desktop clock widget for Windows 11, Windows 10 (also native on ARM PCs like Snapdragon laptops), macOS and Linux. Pin it to your desktop or keep it always on top, pick one of 18 watch faces or design your own with AI, run timers and stopwatches, and check the time over fullscreen games. About 4 MB of memory.">
+<meta name="keywords" content="desktop clock, clock widget, windows clock widget, always on top clock, oled clock, burn-in protection, clock overlay, desktop widget, watch faces, floating clock, 7 segment clock, solar system clock, free clock app, desktop timer, stopwatch widget, pomodoro timer, focus timer, countdown timer, windows on arm clock, snapdragon clock widget, arm64 desktop clock">
 <link rel="canonical" href="https://urepthor.github.io/wristless/">
 <meta name="theme-color" content="#16203f">
 <link rel="icon" type="image/png" href="favicon.png">
@@ -15,7 +15,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Wristless">
 <meta property="og:title" content="Wristless: a tiny desktop clock with watch faces you design">
-<meta property="og:description" content="Free and open source. Pin it to your desktop or float it on top, pick one of 16 watch faces, or have an AI design you a new one. Windows, macOS and Linux.">
+<meta property="og:description" content="Free and open source. Pin it to your desktop or float it on top, pick one of 18 watch faces, run timers and stopwatches, or have an AI design you a new one. Windows, macOS and Linux.">
 <meta property="og:url" content="https://urepthor.github.io/wristless/">
 <meta property="og:image" content="https://urepthor.github.io/wristless/img/social.png">
 <meta property="og:image:width" content="1200">
@@ -23,7 +23,7 @@
 <meta property="og:image:alt" content="Wristless watch faces: a sky landscape, the solar system, an analog dial, a 7-segment LED clock and a sticky note">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Wristless: a tiny desktop clock with watch faces you design">
-<meta name="twitter:description" content="Free, open-source desktop clock widget for Windows, macOS and Linux. 16 watch faces, or design your own with AI.">
+<meta name="twitter:description" content="Free, open-source desktop clock widget for Windows, macOS and Linux. 18 watch faces, timers and stopwatches, or design your own with AI.">
 <meta name="twitter:image" content="https://urepthor.github.io/wristless/img/social.png">
 
 <script type="application/ld+json">
@@ -51,7 +51,9 @@
   ],
   "featureList": [
     "Clock pinned to the desktop or always on top",
-    "16 built-in watch faces, including analog, flip, 7-segment, binary and a live solar system",
+    "18 built-in watch faces, including analog, flip, 7-segment, binary, a live solar system and a clickable stopwatch",
+    "Timers and stopwatches drawn by the watch face, with alarm sounds (including your own MP3s), keyboard shortcuts, buttons on the clock and a Pomodoro-style Focus face",
+    "Automation: a command run on every timer event, a timers.json status file and command-line control",
     "Custom watch faces made by hand or with AI chatbots",
     "Multiple clocks and time zones",
     "Hides during fullscreen games; Ctrl+Alt+W shows the clock over the game",
@@ -80,6 +82,7 @@
     { "@type": "Question", "name": "Can I check the time while playing a fullscreen game?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Press Ctrl+Alt+W (configurable) to show your clocks on top of any fullscreen or borderless game without leaving it. Tap to toggle, or hold to show them only while held." } },
     { "@type": "Question", "name": "Does Wristless run on Windows on ARM, like Snapdragon laptops?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, natively. Wristless has a separate build for Windows PCs with an ARM processor, such as Snapdragon X Copilot+ laptops, so it doesn't run through emulation. The website's download button picks it automatically in Chrome and Edge, and Wristless keeps updating to the ARM version. Macs with Apple Silicon get a native build too." } },
     { "@type": "Question", "name": "Does Wristless work on Mac and Linux?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, but the macOS and Linux versions are experimental. Windows is the main platform and gets the most testing; on macOS and Linux some features work differently or are missing." } },
+    { "@type": "Question", "name": "Does Wristless have a timer and a stopwatch?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Right-click a clock and choose Timer & stopwatch, or use Settings. Start your own named timers (Tea, Focus 25 min\u2026) or a stopwatch; every built-in face draws it in its own style, and the Focus and Chrono faces have buttons right on the clock. When a timer ends the clock flashes and plays a sound, including your own MP3s. Keyboard shortcuts, a command hook and command-line control are built in." } },
     { "@type": "Question", "name": "Can I make my own watch face?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. A watch face is two small text files: an SVG image with placeholders like {time}, and a settings file. Ask any AI chatbot using the built-in prompt, or follow the hand-made guide. Faces can use conditions, colour blending and countdowns." } }
   ]
 }
@@ -107,7 +110,7 @@
   <section class="hero" aria-labelledby="title">
     <div>
       <h1 id="title">A tiny desktop clock widget with <span>watch faces you design</span>.</h1>
-      <p class="lead">Pin Wristless to your desktop or float it above your apps. Pick one of 16 watch faces, from a classic dial to the live solar system, or have an AI design you a new one in minutes. Free, open source, and it uses about 4&nbsp;MB of memory.</p>
+      <p class="lead">Pin Wristless to your desktop or float it above your apps. Pick one of 18 watch faces, from a classic dial to the live solar system, run a timer or a stopwatch, or have an AI design you a new one in minutes. Free, open source, and it uses about 4&nbsp;MB of memory.</p>
       <div class="cta">
         <a class="btn primary" id="main-download" href="https://github.com/Urepthor/wristless/releases/latest">⬇&nbsp; Download Wristless</a>
         <a class="btn" href="#download">Other platforms</a>
@@ -128,9 +131,12 @@
     <div class="grid g3">
       <div class="card"><span class="icon">🖥️</span><h3>Desktop or always on top</h3><p>Pin a clock to the wallpaper (it even survives "Show desktop"), or float one above every window and drag it anywhere. Run as many clocks as you like, for example one per time zone.</p></div>
       <div class="card"><span class="icon">🪶</span><h3>Feather-light</h3><p>Written in Rust, with no embedded browser: about 4&nbsp;MB of memory and close to 0% CPU. A clock only redraws when what it shows actually changes.</p></div>
-      <div class="card"><span class="icon">🎨</span><h3>16 watch faces</h3><p>Analog, digital, flip-clock, 7-segment LEDs, binary, the real solar system, a day-and-night sky, countdowns, and a few silly ones. Every face can be recoloured.</p></div>
+      <div class="card"><span class="icon">🎨</span><h3>18 watch faces</h3><p>Analog, digital, flip-clock, 7-segment LEDs, binary, the real solar system, a day-and-night sky, countdowns, a clickable stopwatch, and a few silly ones. Every face can be recoloured.</p></div>
       <div class="card"><span class="icon">✨</span><h3>Design faces with AI</h3><p>A watch face is just two small text files. Copy the built-in prompt into ChatGPT, Claude or Gemini, describe the look you want, and save what it gives you.</p></div>
       <div class="card"><span class="icon">🧠</span><h3>Faces that think</h3><p>Show a sun by day and a moon at night, your own phrases for every hour, or a countdown to anything, with simple conditions and calculations. It's safe by design: faces can't run code.</p></div>
+      <div class="card"><span class="icon">⏱️</span><h3>Timers &amp; stopwatches</h3><p>Tea, focus, Pomodoro, laundry: start your own timers or a stopwatch from the menu, a shortcut or a button on the clock. Every face draws it in its own style, and it rings with your own sound if you like. <a href="desktop-timer-stopwatch/">More</a></p></div>
+      <div class="card"><span class="icon">⌨️</span><h3>Shortcuts and buttons</h3><p>Pause, resume, add a minute or start a timer with keys of your choice, even in fullscreen games. The Focus and Chrono faces have buttons right on the clock, and your own faces can too.</p></div>
+      <div class="card"><span class="icon">🔌</span><h3>Plugs into anything</h3><p>A command runs on every timer event, <code>timers.json</code> keeps status bars up to date, and <code>wristless --timer</code> works from hotkey tools, stream decks and scripts. No plugins, no accounts.</p></div>
       <div class="card"><span class="icon">🎮</span><h3>Gamer-friendly</h3><p>It never steals focus. During fullscreen games, videos and presentations (exclusive or borderless), clocks on that screen step aside automatically, and <b>Ctrl+Alt+W</b> brings them back over the game whenever you want to check the time.</p></div>
     </div>
   </section>
@@ -139,6 +145,7 @@
     <h2 id="guides-title" class="small" style="font-size:15px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)">Guides</h2>
     <div class="related">
       <a href="windows-11-desktop-clock/"><div class="card"><h3>A desktop clock for Windows 11</h3><p>Windows dropped desktop gadgets. Here's how to get a clock back on your desktop.</p></div></a>
+      <a href="desktop-timer-stopwatch/"><div class="card"><h3>A desktop timer &amp; stopwatch</h3><p>Focus and kitchen timers that stay in sight, with your own alarm sounds.</p></div></a>
       <a href="clock-overlay-for-games/"><div class="card"><h3>See the time in fullscreen games</h3><p>One shortcut shows your clock over any game, without taking focus.</p></div></a>
       <a href="oled-desktop-clock/"><div class="card"><h3>An OLED-safe desktop clock</h3><p>Burn-in protection, or a clock that only appears when you press a shortcut.</p></div></a>
       <a href="ai-watch-faces/"><div class="card"><h3>Design a watch face with AI</h3><p>Describe a look, and ChatGPT, Claude or Gemini builds it in minutes.</p></div></a>
@@ -176,8 +183,10 @@
 
   <section id="faces" aria-labelledby="faces-title">
     <h2 id="faces-title">Watch faces</h2>
-    <p class="sub">Sixteen built in, and as many as you can imagine on top. Switch with a right-click, and recolour any face in Settings.</p>
+    <p class="sub">Eighteen built in, and as many as you can imagine on top. Switch with a right-click, and recolour any face in Settings.</p>
     <div class="grid faces">
+      <figure class="face"><img src="faces/focus.png" alt="Focus watch face: a ring clock with Focus, Break and Stopwatch buttons" loading="lazy" width="480" height="300"><b>Focus</b><span>A focus timer with its buttons on the clock</span></figure>
+      <figure class="face"><img src="faces/chrono.png" alt="Chrono watch face: an analog stopwatch with a crown and two pushers" loading="lazy" width="360" height="420"><b>Chrono</b><span>An analog stopwatch: click the crown to start</span></figure>
       <figure class="face"><img src="faces/classic.png" alt="Classic analog clock face with a red second hand" loading="lazy" width="330" height="330"><b>Classic</b><span>An analog dial with a date window</span></figure>
       <figure class="face"><img src="faces/solar.png" alt="Solar system clock showing the planets in their current positions" loading="lazy" width="510" height="600"><b>Solar</b><span>The planets and Moon where they really are right now</span></figure>
       <figure class="face"><img src="faces/sky.png" alt="Sky watch face with a sunrise over green hills" loading="lazy" width="450" height="300"><b>Sky</b><span>Sun by day, sunsets, and the real moon phase at night</span></figure>
@@ -220,6 +229,7 @@
     <details><summary>How much memory and CPU does it use?</summary><p>About 4&nbsp;MB of memory and close to 0% CPU. Most faces redraw once a minute; faces with seconds take about a millisecond each second.</p></details>
     <details><summary>Will it get in the way of my games?</summary><p>No. Wristless never takes keyboard or mouse focus. During fullscreen games, videos and presentations, exclusive or borderless, floating clocks on that screen hide and pinned ones pause. Your other screens aren't affected.</p></details>
     <details><summary>Can the clock burn into my OLED screen?</summary><p>Turn on <b>Burn-in protection</b> in <b>Settings → Behaviour</b>. Each clock then moves by one pixel every minute, a few pixels at most, the same pixel shift OLED TVs and always-on watch screens use, so no edge of the clock stays on the same pixels for long. Or set a clock to <b>Only show with the shortcut</b>: it stays hidden until you press <b>Ctrl+Alt+W</b>.</p></details>
+    <details><summary>Does Wristless have a timer and a stopwatch?</summary><p>Yes. Right-click a clock and choose <b>Timer &amp; stopwatch</b>, or use <b>Settings → Timers &amp; sounds</b>. Start your own named timers (Tea, Focus 25 min…) or a stopwatch; every built-in face draws it in its own style, and the <b>Focus</b> and <b>Chrono</b> faces have buttons right on the clock. When a timer ends the clock flashes and plays a sound, including your own MP3s. Keyboard shortcuts, a command hook and command-line control are built in. <a href="desktop-timer-stopwatch/">More about timers</a>.</p></details>
     <details><summary>Can I check the time while I'm in a game?</summary><p>Yes. Press <b>Ctrl+Alt+W</b> and your clocks appear on top of the game, fullscreen or borderless, without taking focus away from it. Tap to switch them on and off, or hold the keys to show them only while held. Pick your own keys or mode in <b>Settings → Behaviour</b>. You can also keep a clock hidden everywhere until you press the shortcut.</p></details>
     <details><summary>Can a downloaded watch face harm my computer?</summary><p>No. Faces are drawn as images. Scripts, web content and remote files are ignored, and face logic can only do simple calculations with the clock's own values.</p></details>
     <details><summary>How do I update?</summary><p>Wristless checks for new versions about once a day. When one is out, an <b>Update to …</b> item appears at the top of the right-click and tray menus. There are no popups. One click downloads it, checks it against GitHub's fingerprint, installs it and restarts the clock. On macOS and Linux packages it opens the download page instead.</p></details>
@@ -235,7 +245,7 @@
 <footer>
   <div class="wrap">
     <span>Wristless · free &amp; open source (MIT)</span>
-    <span><a href="windows-11-desktop-clock/">Windows desktop clock</a> · <a href="clock-overlay-for-games/">Clock for games</a> · <a href="oled-desktop-clock/">OLED-safe clock</a> · <a href="ai-watch-faces/">AI watch faces</a></span>
+    <span><a href="windows-11-desktop-clock/">Windows desktop clock</a> · <a href="desktop-timer-stopwatch/">Desktop timer</a> · <a href="clock-overlay-for-games/">Clock for games</a> · <a href="oled-desktop-clock/">OLED-safe clock</a> · <a href="ai-watch-faces/">AI watch faces</a></span>
     <span><a href="https://github.com/Urepthor/wristless">Source code</a> · <a href="https://github.com/Urepthor/wristless/releases">Releases</a> · <a href="https://github.com/Urepthor/wristless/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/Urepthor/wristless/issues">Report a problem</a></span>
     <span><a href="https://github.com/Urepthor/wristless#privacy">Privacy</a> · <a href="https://github.com/Urepthor/wristless#code-signing-policy">Code signing policy</a></span>
   </div>

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="280" viewBox="0 0 240 280">
+  <defs>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.35"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Buttons: anything with an id starting with "wristless-" can be clicked.
+       The crown starts, pauses and resumes; the right pusher stops; the left one starts a quick timer. -->
+  <g id="wristless-toggle">
+    <rect x="113" y="36" width="14" height="22" fill="{case}"/><rect x="113" y="36" width="14" height="22" fill="url(#steel)"/>
+    <rect x="98" y="14" width="44" height="26" rx="7" fill="{case}"/><rect x="98" y="14" width="44" height="26" rx="7" fill="url(#steel)"/>
+    <g stroke="#000000" stroke-opacity="0.25" stroke-width="1.2"><line x1="106" y1="18" x2="106" y2="36"/><line x1="113" y1="18" x2="113" y2="36"/>
+      <line x1="120" y1="18" x2="120" y2="36"/><line x1="127" y1="18" x2="127" y2="36"/><line x1="134" y1="18" x2="134" y2="36"/></g>
+  </g>
+  <g id="wristless-reset" transform="rotate(42 120 164)">
+    <rect x="112" y="32" width="16" height="26" rx="4" fill="{case}"/><rect x="112" y="32" width="16" height="26" rx="4" fill="url(#steel)"/>
+    <rect x="109" y="30" width="22" height="8" rx="3" fill="{case}"/><rect x="109" y="30" width="22" height="8" rx="3" fill="url(#steel)"/>
+  </g>
+  <g id="{if timer_state == 'off'}wristless-start-{quick}{else}wristless-restart{end}" transform="rotate(-42 120 164)">
+    <rect x="112" y="32" width="16" height="26" rx="4" fill="{case}"/><rect x="112" y="32" width="16" height="26" rx="4" fill="url(#steel)"/>
+    <rect x="109" y="30" width="22" height="8" rx="3" fill="{case}"/><rect x="109" y="30" width="22" height="8" rx="3" fill="url(#steel)"/>
+  </g>
+
+  <!-- case and dial -->
+  <circle cx="120" cy="164" r="110" fill="{case}"/>
+  <circle cx="120" cy="164" r="110" fill="url(#steel)"/>
+  <circle cx="120" cy="164" r="100" fill="{dial}" fill-opacity="{bg_opacity}" stroke="#000000" stroke-opacity="0.35" stroke-width="2"/>
+  <g stroke="{fg}" stroke-linecap="round"><line x1="120.0" y1="68.0" x2="120.0" y2="78.0" stroke-width="2.4"/><line x1="130.0" y1="68.5" x2="129.5" y2="73.5" stroke-width="1"/><line x1="140.0" y1="70.1" x2="138.9" y2="75.0" stroke-width="1"/><line x1="149.7" y1="72.7" x2="148.1" y2="77.5" stroke-width="1"/><line x1="159.0" y1="76.3" x2="157.0" y2="80.9" stroke-width="1"/><line x1="168.0" y1="80.9" x2="163.0" y2="89.5" stroke-width="2.4"/><line x1="176.4" y1="86.3" x2="173.5" y2="90.4" stroke-width="1"/><line x1="184.2" y1="92.7" x2="180.9" y2="96.4" stroke-width="1"/><line x1="191.3" y1="99.8" x2="187.6" y2="103.1" stroke-width="1"/><line x1="197.7" y1="107.6" x2="193.6" y2="110.5" stroke-width="1"/><line x1="203.1" y1="116.0" x2="194.5" y2="121.0" stroke-width="2.4"/><line x1="207.7" y1="125.0" x2="203.1" y2="127.0" stroke-width="1"/><line x1="211.3" y1="134.3" x2="206.5" y2="135.9" stroke-width="1"/><line x1="213.9" y1="144.0" x2="209.0" y2="145.1" stroke-width="1"/><line x1="215.5" y1="154.0" x2="210.5" y2="154.5" stroke-width="1"/><line x1="216.0" y1="164.0" x2="206.0" y2="164.0" stroke-width="2.4"/><line x1="215.5" y1="174.0" x2="210.5" y2="173.5" stroke-width="1"/><line x1="213.9" y1="184.0" x2="209.0" y2="182.9" stroke-width="1"/><line x1="211.3" y1="193.7" x2="206.5" y2="192.1" stroke-width="1"/><line x1="207.7" y1="203.0" x2="203.1" y2="201.0" stroke-width="1"/><line x1="203.1" y1="212.0" x2="194.5" y2="207.0" stroke-width="2.4"/><line x1="197.7" y1="220.4" x2="193.6" y2="217.5" stroke-width="1"/><line x1="191.3" y1="228.2" x2="187.6" y2="224.9" stroke-width="1"/><line x1="184.2" y1="235.3" x2="180.9" y2="231.6" stroke-width="1"/><line x1="176.4" y1="241.7" x2="173.5" y2="237.6" stroke-width="1"/><line x1="168.0" y1="247.1" x2="163.0" y2="238.5" stroke-width="2.4"/><line x1="159.0" y1="251.7" x2="157.0" y2="247.1" stroke-width="1"/><line x1="149.7" y1="255.3" x2="148.1" y2="250.5" stroke-width="1"/><line x1="140.0" y1="257.9" x2="138.9" y2="253.0" stroke-width="1"/><line x1="130.0" y1="259.5" x2="129.5" y2="254.5" stroke-width="1"/><line x1="120.0" y1="260.0" x2="120.0" y2="250.0" stroke-width="2.4"/><line x1="110.0" y1="259.5" x2="110.5" y2="254.5" stroke-width="1"/><line x1="100.0" y1="257.9" x2="101.1" y2="253.0" stroke-width="1"/><line x1="90.3" y1="255.3" x2="91.9" y2="250.5" stroke-width="1"/><line x1="81.0" y1="251.7" x2="83.0" y2="247.1" stroke-width="1"/><line x1="72.0" y1="247.1" x2="77.0" y2="238.5" stroke-width="2.4"/><line x1="63.6" y1="241.7" x2="66.5" y2="237.6" stroke-width="1"/><line x1="55.8" y1="235.3" x2="59.1" y2="231.6" stroke-width="1"/><line x1="48.7" y1="228.2" x2="52.4" y2="224.9" stroke-width="1"/><line x1="42.3" y1="220.4" x2="46.4" y2="217.5" stroke-width="1"/><line x1="36.9" y1="212.0" x2="45.5" y2="207.0" stroke-width="2.4"/><line x1="32.3" y1="203.0" x2="36.9" y2="201.0" stroke-width="1"/><line x1="28.7" y1="193.7" x2="33.5" y2="192.1" stroke-width="1"/><line x1="26.1" y1="184.0" x2="31.0" y2="182.9" stroke-width="1"/><line x1="24.5" y1="174.0" x2="29.5" y2="173.5" stroke-width="1"/><line x1="24.0" y1="164.0" x2="34.0" y2="164.0" stroke-width="2.4"/><line x1="24.5" y1="154.0" x2="29.5" y2="154.5" stroke-width="1"/><line x1="26.1" y1="144.0" x2="31.0" y2="145.1" stroke-width="1"/><line x1="28.7" y1="134.3" x2="33.5" y2="135.9" stroke-width="1"/><line x1="32.3" y1="125.0" x2="36.9" y2="127.0" stroke-width="1"/><line x1="36.9" y1="116.0" x2="45.5" y2="121.0" stroke-width="2.4"/><line x1="42.3" y1="107.6" x2="46.4" y2="110.5" stroke-width="1"/><line x1="48.7" y1="99.8" x2="52.4" y2="103.1" stroke-width="1"/><line x1="55.8" y1="92.7" x2="59.1" y2="96.4" stroke-width="1"/><line x1="63.6" y1="86.3" x2="66.5" y2="90.4" stroke-width="1"/><line x1="72.0" y1="80.9" x2="77.0" y2="89.5" stroke-width="2.4"/><line x1="81.0" y1="76.3" x2="83.0" y2="80.9" stroke-width="1"/><line x1="90.3" y1="72.7" x2="91.9" y2="77.5" stroke-width="1"/><line x1="100.0" y1="70.1" x2="101.1" y2="75.0" stroke-width="1"/><line x1="110.0" y1="68.5" x2="110.5" y2="73.5" stroke-width="1"/></g>
+  <g font-family="Segoe UI, Inter, Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="600" fill="{fg}" fill-opacity="0.75" text-anchor="middle"><text x="157.0" y="103.9">5</text><text x="184.1" y="131.0">10</text><text x="194.0" y="168.0">15</text><text x="184.1" y="205.0">20</text><text x="157.0" y="232.1">25</text><text x="120.0" y="242.0">30</text><text x="83.0" y="232.1">35</text><text x="55.9" y="205.0">40</text><text x="46.0" y="168.0">45</text><text x="55.9" y="131.0">50</text><text x="83.0" y="103.9">55</text><text x="120.0" y="94.0">60</text></g>
+
+  <!-- what the pushers do, engraved next to them -->
+  <g font-family="Segoe UI, Inter, Helvetica Neue, Arial, sans-serif" font-size="7" font-weight="700" letter-spacing="1" fill="{fg}" fill-opacity="0.4" text-anchor="middle">
+    <text x="164" y="120">{if timer_state == 'off'}{else}RESET{end}</text>
+    <text x="76" y="120">{if timer_state == 'off'}{quick|upper}{else}AGAIN{end}</text>
+    <text x="120" y="112" fill="{accent}" fill-opacity="0.9">CHRONO</text>
+  </g>
+
+  <!-- readout window -->
+  <rect x="82" y="120" width="76" height="22" rx="5" fill="#000000" fill-opacity="0.45" stroke="{fg}" stroke-opacity="0.15"/>
+  <text x="120" y="136" text-anchor="middle" font-family="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace" font-size="13"
+        fill="{if timer_state == 'off'}{fg}{else}{accent}{end}" opacity="{= timer_state == 'off' ? 0.8 : timer_opacity}">{if timer_state == 'done'}TIME UP{elif timer_state == 'off'}{wd|upper} {day}{else}{timer}{end}</text>
+
+  <!-- 30-minute register (small seconds when nothing runs) -->
+  <circle cx="120" cy="204" r="25" fill="#000000" fill-opacity="0.25" stroke="{fg}" stroke-opacity="0.2"/>
+  <g stroke="{fg}" stroke-opacity="0.7"><line x1="120.0" y1="182.0" x2="120.0" y2="186.0" stroke-width="1.4"/><line x1="124.6" y1="182.5" x2="124.2" y2="184.4" stroke-width="0.8"/><line x1="128.9" y1="183.9" x2="128.1" y2="185.7" stroke-width="0.8"/><line x1="132.9" y1="186.2" x2="131.8" y2="187.8" stroke-width="0.8"/><line x1="136.3" y1="189.3" x2="134.9" y2="190.6" stroke-width="0.8"/><line x1="139.1" y1="193.0" x2="135.6" y2="195.0" stroke-width="1.4"/><line x1="140.9" y1="197.2" x2="139.0" y2="197.8" stroke-width="0.8"/><line x1="141.9" y1="201.7" x2="139.9" y2="201.9" stroke-width="0.8"/><line x1="141.9" y1="206.3" x2="139.9" y2="206.1" stroke-width="0.8"/><line x1="140.9" y1="210.8" x2="139.0" y2="210.2" stroke-width="0.8"/><line x1="139.1" y1="215.0" x2="135.6" y2="213.0" stroke-width="1.4"/><line x1="136.3" y1="218.7" x2="134.9" y2="217.4" stroke-width="0.8"/><line x1="132.9" y1="221.8" x2="131.8" y2="220.2" stroke-width="0.8"/><line x1="128.9" y1="224.1" x2="128.1" y2="222.3" stroke-width="0.8"/><line x1="124.6" y1="225.5" x2="124.2" y2="223.6" stroke-width="0.8"/><line x1="120.0" y1="226.0" x2="120.0" y2="222.0" stroke-width="1.4"/><line x1="115.4" y1="225.5" x2="115.8" y2="223.6" stroke-width="0.8"/><line x1="111.1" y1="224.1" x2="111.9" y2="222.3" stroke-width="0.8"/><line x1="107.1" y1="221.8" x2="108.2" y2="220.2" stroke-width="0.8"/><line x1="103.7" y1="218.7" x2="105.1" y2="217.4" stroke-width="0.8"/><line x1="100.9" y1="215.0" x2="104.4" y2="213.0" stroke-width="1.4"/><line x1="99.1" y1="210.8" x2="101.0" y2="210.2" stroke-width="0.8"/><line x1="98.1" y1="206.3" x2="100.1" y2="206.1" stroke-width="0.8"/><line x1="98.1" y1="201.7" x2="100.1" y2="201.9" stroke-width="0.8"/><line x1="99.1" y1="197.2" x2="101.0" y2="197.8" stroke-width="0.8"/><line x1="100.9" y1="193.0" x2="104.4" y2="195.0" stroke-width="1.4"/><line x1="103.7" y1="189.3" x2="105.1" y2="190.6" stroke-width="0.8"/><line x1="107.1" y1="186.2" x2="108.2" y2="187.8" stroke-width="0.8"/><line x1="111.1" y1="183.9" x2="111.9" y2="185.7" stroke-width="0.8"/><line x1="115.4" y1="182.5" x2="115.8" y2="184.4" stroke-width="0.8"/></g>
+  <g transform="rotate({register} 120 204)"><rect x="119" y="185" width="2" height="21" rx="1" fill="{if timer_state == 'off'}{fg}{else}{accent}{end}"/></g>
+  <circle cx="120" cy="204" r="2.5" fill="{fg}"/>
+
+  <!-- time of day -->
+  <g transform="rotate({hour_deg} 120 164)"><rect x="116.5" y="112" width="7" height="58" rx="3.5" fill="{fg}"/></g>
+  <g transform="rotate({min_deg} 120 164)"><rect x="117.5" y="84" width="5" height="86" rx="2.5" fill="{fg}"/></g>
+  <!-- the stopwatch hand: one turn a minute, resting at 12 -->
+  <g transform="rotate({chrono} 120 164)" opacity="{= timer_state == 'off' ? 1 : timer_opacity}">
+    <rect x="119" y="70" width="2" height="116" fill="{accent}"/>
+    <circle cx="120" cy="184" r="4" fill="{accent}"/>
+  </g>
+  <circle cx="120" cy="164" r="5" fill="{accent}"/>
+  <circle cx="120" cy="164" r="2" fill="{dial}"/>
+</svg>

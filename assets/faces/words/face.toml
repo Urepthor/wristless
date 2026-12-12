@@ -1,5 +1,6 @@
 name = "Words"
 author = "Wristless"
+requires = "0.10"  # draws timers and stopwatches
 description = "Tells the time the way people say it: \"it's twenty past four\"."
 
 [vars]

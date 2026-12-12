@@ -16,6 +16,10 @@ experimental. Public repo, MIT. Website: `docs/` on GitHub Pages (https://urepth
   menus as data. `src/config.rs`: `settings.toml` (user-editable) and `state.toml` (positions).
 - `src/face.rs`, `template.rs`, `expr.rs`, `render.rs`: watch faces (`face.toml` + `face.svg`), a safe
   template/expression language, rendering with resvg. Built-in faces: `assets/faces/`.
+- `src/timer.rs`: timers/stopwatches (state in `state.toml`, `{timer…}` placeholders, the hook command,
+  `timers.json`, `--timer` requests). Faces using `{timer…}` draw it; others get `assets/timer-badge/`.
+  `src/sound.rs`: alarm sounds via the OS (MCI / afplay / pw-play…); built-ins made by
+  `assets/sounds/make.py`. No timer, no work: keep it that way.
 
 ## Rules
 

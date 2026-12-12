@@ -11,11 +11,12 @@ use winit::event::{ElementState, MouseButton, StartCause, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
 use winit::window::{Window, WindowButtons, WindowId, WindowLevel};
 
-use crate::config::{ClockCfg, Config, HourFormat, Hover, Mode, Paths, State, mtime};
-use crate::face::{self, Library};
+use crate::config::{ClockCfg, Config, HourFormat, Hover, Mode, Paths, State, TimerDisplay, mtime};
+use crate::face::{self, Face, Library};
 use crate::platform::{self, Surface};
 use crate::render::{self, Renderer};
-use crate::{clock, menu, shortcut, tray, update, util};
+use crate::timer::{self, Phase, Run};
+use crate::{clock, menu, shortcut, sound, tray, update, util};
 use resvg::tiny_skia::Pixmap;
 
 pub enum UserEvent {
@@ -49,6 +50,23 @@ struct Widget {
     faded_through: bool,
     /// The last frame at full opacity, to fade without rendering the face again (only with `hover`).
     base: Option<Pixmap>,
+    /// The filled-in timer badge last drawn (empty when there's none).
+    last_badge: String,
+    /// Pixels a badge above the clock takes, so the face stays put when it comes and goes.
+    badge_top: i32,
+    /// Clickable parts of the face and badge, in window pixels.
+    buttons: Vec<render::Button>,
+    /// Where the mouse is over the window (to know which button a click hits).
+    cursor: (f32, f32),
+    /// The mouse is over a button (the pointer shows a hand).
+    over_button: bool,
+}
+
+/// An alarm that's ringing: how many more times its sound plays, and when next.
+struct Ringing {
+    clock: String,
+    plays_left: u32,
+    next: f64,
 }
 
 /// What a clock does while a fullscreen game, video or presentation covers its monitor.
@@ -92,6 +110,8 @@ struct App {
     next_tick: Instant,
     /// When hover fading last ran (to animate at the same speed whatever the frame rate).
     last_hover: Instant,
+    player: sound::Player,
+    ringing: Vec<Ringing>,
 }
 
 pub fn run() {
@@ -141,6 +161,8 @@ pub fn run() {
         peek: shortcut::Peek::default(),
         next_tick: Instant::now(),
         last_hover: Instant::now(),
+        player: sound::Player::default(),
+        ringing: Vec::new(),
         cfg,
         paths,
     };
@@ -211,6 +233,11 @@ impl App {
                     opacity: 1.0,
                     faded_through: false,
                     base: None,
+                    last_badge: String::new(),
+                    badge_top: 0,
+                    buttons: Vec::new(),
+                    cursor: (-1.0, -1.0),
+                    over_button: false,
                 };
                 Self::apply_window_flags(&mut w, c);
                 self.widgets.push(w);
@@ -323,8 +350,10 @@ impl App {
                 None => self.create_widget(el, &c),
             }
         }
-        self.tray.set_menu(menu::tray_items(&self.cfg, &self.lib, &self.update));
+        self.refresh_tray();
         self.shortcut.set(&self.cfg.shortcut);
+        let timer_keys: Vec<String> = self.cfg.timer_keys.iter().map(|k| k.keys.clone()).collect();
+        self.shortcut.set_timer_keys(&timer_keys);
         if self.cfg.shortcut.trim().is_empty() {
             self.peek = shortcut::Peek::default();
         }
@@ -348,11 +377,27 @@ impl App {
         let Some(c) = self.cfg.clock(&w.id) else { return };
         let face = self.lib.get(&c.face);
         let now = clock::now_in(&c.timezone);
-        let tokens = clock::tokens(&now, c);
+        let mut tokens = clock::tokens(&now, c);
+        // A timer is drawn by the face if it has a design for one, otherwise by the badge.
+        let run = self.state.timers.get(&w.id).filter(|_| c.timer_display != TimerDisplay::Off);
+        let in_face = run.is_some() && face.uses_timer && c.timer_display == TimerDisplay::Face;
+        let blink = tokens.get("blink").is_some_and(|b| b == "1");
+        if let (Some(r), true) = (run, in_face) {
+            timer::tokens(r, timer::now(), blink, &mut tokens);
+        }
         let mut svg = String::with_capacity(w.last_svg.capacity().max(1024));
         let filled = Renderer::fill(face, c, &tokens, &now, &mut svg);
         if let Err(e) = &filled {
             svg = format!("error: {e}"); // still lets "nothing changed" skip repeated renders
+        }
+        let mut badge = String::new();
+        if let (Some(r), false) = (run, in_face) {
+            let mut t = std::collections::HashMap::with_capacity(16);
+            timer::tokens(r, timer::now(), blink, &mut t);
+            let bc = ClockCfg { vars: badge_colors(face, c), ..c.clone() };
+            if let Err(e) = Renderer::fill(&self.lib.badge, &bc, &t, &now, &mut badge) {
+                badge = format!("error: {e}");
+            }
         }
         let scale = c.scale.clamp(0.25, 4.0) * w.window.scale_factor() as f32;
         let shift = if self.cfg.burn_in_protection {
@@ -363,14 +408,45 @@ impl App {
         } else {
             (0, 0, 0)
         };
-        if svg == w.last_svg && scale == w.last_scale && shift == w.shift {
+        if svg == w.last_svg && badge == w.last_badge && scale == w.last_scale && shift == w.shift {
             return; // nothing visible changed: skip the render entirely
         }
-        let pixmap = match (self.lib.error_for(&c.face), filled) {
-            (Some(err), _) => self.renderer.error_badge(&c.face, err, scale),
-            (None, Err(e)) => self.renderer.error_badge(&face.id, &e, scale),
-            (None, Ok(())) => self.renderer.render(face, &svg, scale).unwrap_or_else(|e| self.renderer.error_badge(&face.id, &e, scale)),
+        let (pixmap, mut buttons) = match (self.lib.error_for(&c.face), filled) {
+            (Some(err), _) => (self.renderer.error_badge(&c.face, err, scale), vec![]),
+            (None, Err(e)) => (self.renderer.error_badge(&face.id, &e, scale), vec![]),
+            (None, Ok(())) => self
+                .renderer
+                .render_with_buttons(face, &svg, scale)
+                .unwrap_or_else(|e| (self.renderer.error_badge(&face.id, &e, scale), vec![])),
         };
+        let above = c.timer_display == TimerDisplay::BadgeAbove;
+        let (pixmap, badge_top) = if badge.is_empty() {
+            (pixmap, 0)
+        } else {
+            let (b, badge_buttons) = match badge.strip_prefix("error: ") {
+                Some(e) => (self.renderer.error_badge(face::BADGE_ID, e, scale), vec![]),
+                None => self
+                    .renderer
+                    .render_with_buttons(&self.lib.badge, &badge, scale)
+                    .unwrap_or_else(|e| (self.renderer.error_badge(face::BADGE_ID, &e, scale), vec![])),
+            };
+            let (pixmap, face_top, (bx, by)) = render::stack(&pixmap, &b, above, (6.0 * scale).round() as u32);
+            buttons = buttons.into_iter().map(|b| b.moved(0, face_top)).collect();
+            buttons.extend(badge_buttons.into_iter().map(|b| b.moved(bx, by)));
+            (pixmap, face_top)
+        };
+        // Burn-in protection draws the clock inside a border.
+        w.buttons = buttons.into_iter().map(|b| b.moved(shift.0 + shift.1, shift.0 + shift.2)).collect();
+        // A badge above the clock appearing or going: move the window so the face stays where it is.
+        // (Not on the first draw: a saved position already includes it.)
+        if badge_top != w.badge_top
+            && w.size != (0, 0)
+            && !w.needs_placement
+            && let Ok(p) = w.window.outer_position()
+        {
+            w.window.set_outer_position(PhysicalPosition::new(p.x, p.y + w.badge_top - badge_top));
+        }
+        w.badge_top = badge_top;
         let pixmap = if shift.0 > 0 { render::with_border(&pixmap, shift.0, (shift.1, shift.2)) } else { pixmap };
         // Switching protection on or off grows or shrinks the border: keep the clock where it was.
         // (Not on the first draw: a saved position already includes the border.)
@@ -389,6 +465,7 @@ impl App {
         w.base = (c.hover != Hover::None).then(|| pixmap.clone());
         Self::show(w, pixmap, !c.click_through);
         w.last_svg = svg;
+        w.last_badge = badge;
         w.last_scale = scale;
         if size_changed && !w.needs_placement {
             keep_in_view(&w.window, w.size);
@@ -446,8 +523,9 @@ impl App {
             self.faces_fp = fp;
             self.lib = Library::load(&self.paths.faces);
             self.widgets.iter_mut().for_each(|w| w.last_svg.clear());
-            self.tray.set_menu(menu::tray_items(&self.cfg, &self.lib, &self.update));
+            self.refresh_tray();
         }
+        self.timers();
         // Get out of the way of fullscreen games (exclusive or borderless), videos and presentations.
         let fullscreen = self.refresh_visibility();
         if self.peek.active {
@@ -480,6 +558,9 @@ impl App {
     fn update_fullscreen(&mut self, fullscreen: Option<[i32; 4]>) {
         let hide = self.cfg.hide_when_fullscreen;
         let has_shortcut = !self.cfg.shortcut.trim().is_empty();
+        let reveal = self.cfg.alarm.show_hidden_clocks;
+        let ringing: Vec<&str> =
+            self.state.timers.iter().filter(|(_, r)| reveal && r.phase() == Phase::Done).map(|(id, _)| id.as_str()).collect();
         for w in &mut self.widgets {
             let covered = fullscreen.is_some_and(|m| {
                 let Ok(p) = w.window.outer_position() else { return false };
@@ -489,7 +570,7 @@ impl App {
             let want = match (covered, w.applied.mode, hide) {
                 _ if self.peek.active => Fullscreen::Peek,
                 // Without a shortcut there'd be no way to see it, so it shows as usual.
-                _ if w.applied.only_with_shortcut && has_shortcut => Fullscreen::Hidden,
+                _ if w.applied.only_with_shortcut && has_shortcut && (covered || !ringing.contains(&w.id.as_str())) => Fullscreen::Hidden,
                 (false, ..) => Fullscreen::No,
                 (true, Mode::Desktop, _) => Fullscreen::Covered,
                 (true, Mode::Floating, true) => Fullscreen::Hidden,
@@ -539,7 +620,7 @@ impl App {
         };
         self.update = update::Status::Installing(release.clone());
         self.update_busy = true;
-        self.tray.set_menu(menu::tray_items(&self.cfg, &self.lib, &self.update));
+        self.refresh_tray();
         let proxy = self.proxy.clone();
         std::thread::spawn(move || drop(proxy.send_event(UserEvent::UpdateInstalled(update::install(&release)))));
     }
@@ -561,6 +642,175 @@ impl App {
             self.state.positions.insert(id.clone(), [x, y]);
         }
         self.state_dirty = Some(Instant::now());
+    }
+
+    fn refresh_tray(&mut self) {
+        self.tray.set_menu(menu::tray_items(&self.cfg, &self.lib, &self.update, &self.state.timers));
+    }
+
+    /// Once a second: requests from other programs, timers that ran out, alarms that repeat or end.
+    /// With no timers and no requests this is a single file-exists check.
+    fn timers(&mut self) {
+        for req in timer::take(&self.paths.timer_request) {
+            self.timer_request(&req);
+        }
+        if self.state.timers.is_empty() {
+            return;
+        }
+        let now = timer::now();
+        let ids: Vec<String> = self.state.timers.keys().cloned().collect();
+        for id in ids {
+            let Some(run) = self.state.timers.get_mut(&id) else { continue };
+            if run.ran_out(now) {
+                if run.repeat {
+                    run.restart(now);
+                } else {
+                    run.done_at = Some(run.anchor);
+                }
+                let run = run.clone();
+                self.timers_changed();
+                self.ring(&id, &run, now);
+                self.event("done", &id, &run, now);
+            } else if let Some(t) = run.done_at
+                && self.cfg.alarm.flash_for > 0
+                && now - t as f64 >= self.cfg.alarm.flash_for as f64
+            {
+                self.timer_action(&id, "dismiss", "", "");
+            }
+        }
+        // Play ringing alarms again until they've played enough (or are dismissed).
+        let every = self.cfg.alarm.every.max(1) as f64;
+        let mut play = None;
+        for r in &mut self.ringing {
+            if r.plays_left > 0 && now >= r.next {
+                if r.plays_left != u32::MAX {
+                    r.plays_left -= 1;
+                }
+                r.next = now + every;
+                play = Some(r.clock.clone());
+            }
+        }
+        self.ringing.retain(|r| r.plays_left > 0);
+        if let Some(id) = play
+            && let Some(run) = self.state.timers.get(&id).cloned()
+        {
+            self.play_sound(&run);
+        }
+    }
+
+    fn play_sound(&mut self, run: &Run) {
+        let name = if run.sound.trim().is_empty() { self.cfg.alarm.sound.as_str() } else { run.sound.as_str() };
+        if let Some(path) = sound::resolve(name, &self.paths.sounds) {
+            self.player.play(&path, self.cfg.alarm.volume);
+        }
+    }
+
+    /// A timer ran out: play its sound now and keep playing it as set under [alarm].
+    fn ring(&mut self, id: &str, run: &Run, now: f64) {
+        self.ringing.retain(|r| r.clock != id);
+        self.play_sound(run);
+        // "Until dismissed" doesn't apply to timers that restart by themselves: they'd never stop.
+        let plays_left = match self.cfg.alarm.plays {
+            0 if !run.repeat => u32::MAX,
+            n => n.max(1) - 1,
+        };
+        if plays_left > 0 {
+            self.ringing.push(Ringing { clock: id.to_string(), plays_left, next: now + self.cfg.alarm.every.max(1) as f64 });
+        }
+    }
+
+    /// Tell the user's command about a timer event (start, pause, resume, add, done, stop).
+    fn event(&self, name: &str, id: &str, run: &Run, now: f64) {
+        timer::run_hook(&self.cfg.timer_command, name, id, run, now, &self.paths.timers_json);
+    }
+
+    /// Save timers (they survive restarts), update timers.json and the menus.
+    fn timers_changed(&mut self) {
+        let _ = self.state.save(&self.paths.state);
+        // Only once timers have been used: nobody else needs an empty file.
+        if !self.state.timers.is_empty() || self.paths.timers_json.exists() {
+            let _ = std::fs::write(&self.paths.timers_json, timer::state_json(&self.state.timers, timer::now()));
+        }
+        self.refresh_tray();
+    }
+
+    /// Start, pause, resume, toggle, add to, restart or stop the timer on clock `id`.
+    /// `what` names a timer from settings, its position in the list, or a duration (for start), or
+    /// an amount of time (for add).
+    fn timer_action(&mut self, id: &str, action: &str, what: &str, label: &str) {
+        let now = timer::now();
+        let current = self.state.timers.get(id).cloned();
+        let action = match (action, current.as_ref().map(Run::phase)) {
+            ("toggle", Some(Phase::Running)) => "pause",
+            ("toggle", Some(Phase::Paused)) => "resume",
+            ("toggle", Some(Phase::Done)) => "dismiss",
+            ("toggle", None) => "stopwatch",
+            (a, _) => a,
+        };
+        let (event, run) = match (action, current) {
+            ("start", _) => {
+                let preset = what.parse::<usize>().ok().and_then(|i| self.cfg.timers.get(i)).or_else(|| {
+                    self.cfg.timers.iter().find(|p| !p.name.trim().is_empty() && p.name.trim().eq_ignore_ascii_case(what.trim()))
+                });
+                let (secs, name, sound, repeat) = match preset {
+                    Some(p) => (timer::parse_duration(&p.duration), p.name.as_str(), p.sound.as_str(), p.repeat),
+                    None => (timer::parse_duration(what), "", "", false),
+                };
+                let Some(secs) = secs else { return };
+                let label = if label.trim().is_empty() { name } else { label };
+                ("start", Run::timer(label, secs, sound, repeat, now))
+            }
+            ("stopwatch", _) => ("start", Run::stopwatch(label, now)),
+            ("pause", Some(mut r)) if r.phase() == Phase::Running => {
+                r.pause(now);
+                ("pause", r)
+            }
+            ("resume", Some(mut r)) if r.phase() == Phase::Paused => {
+                r.resume(now);
+                ("resume", r)
+            }
+            ("add", Some(mut r)) if r.kind == timer::Kind::Timer && r.phase() != Phase::Done => {
+                r.add(timer::parse_duration(what).unwrap_or(60));
+                ("add", r)
+            }
+            ("restart", Some(mut r)) => {
+                r.restart(now);
+                ("start", r)
+            }
+            ("reset" | "dismiss" | "stop", Some(r)) => {
+                self.state.timers.remove(id);
+                self.ringing.retain(|x| x.clock != id);
+                if self.ringing.is_empty() {
+                    self.player.stop();
+                }
+                self.timers_changed();
+                self.event("stop", id, &r, now);
+                return;
+            }
+            _ => return,
+        };
+        if event == "start" {
+            self.ringing.retain(|x| x.clock != id);
+        }
+        self.state.timers.insert(id.to_string(), run.clone());
+        self.timers_changed();
+        self.event(event, id, &run, now);
+    }
+
+    /// A request from `wristless --timer …` or Settings. Without a clock, it goes to the first
+    /// clock (start) or the first clock with a timer (pause, resume…).
+    fn timer_request(&mut self, req: &timer::Request) {
+        let starts = matches!(req.cmd.as_str(), "start" | "stopwatch");
+        let id = match self.cfg.clock(req.clock.trim()) {
+            Some(c) => Some(c.id.clone()),
+            None if starts => self.cfg.clocks.first().map(|c| c.id.clone()),
+            None => {
+                self.cfg.clocks.iter().find(|c| self.state.timers.contains_key(&c.id)).or(self.cfg.clocks.first()).map(|c| c.id.clone())
+            }
+        };
+        if let Some(id) = id {
+            self.timer_action(&id, &req.cmd, &req.what, &req.label);
+        }
     }
 
     fn save_cfg(&mut self, el: &ActiveEventLoop) {
@@ -629,6 +879,15 @@ impl App {
                     self.cfg.clocks.retain(|c| c.id != cid);
                     return self.save_cfg(el);
                 }
+                if *action == "timer" {
+                    let (what, arg) = (rest.first().copied().unwrap_or(""), rest.get(1).copied().unwrap_or(""));
+                    if what == "edit" {
+                        return util::open_settings_at(Some(&cid), "timers");
+                    }
+                    self.timer_action(&cid, what, arg, "");
+                    self.refresh_visibility();
+                    return;
+                }
                 let Some(c) = self.cfg.clock_mut(&cid) else { return };
                 match (*action, rest) {
                     ("top", _) => c.mode = Mode::Floating,
@@ -688,6 +947,13 @@ impl ApplicationHandler<UserEvent> for App {
                 if self.shortcut.is(e.id()) && self.peek.on(e.state(), self.cfg.shortcut_mode, Instant::now()) {
                     self.refresh_visibility();
                 }
+                if let Some(k) = self.shortcut.timer_key(e.id()).and_then(|i| self.cfg.timer_keys.get(i).cloned())
+                    && e.state() == global_hotkey::HotKeyState::Pressed
+                {
+                    let req = timer::Request { cmd: k.action, what: k.what, label: String::new(), clock: k.clock };
+                    self.timer_request(&req);
+                    self.refresh_visibility();
+                }
             }
             UserEvent::UpdateChecked(result) => {
                 self.update_busy = false;
@@ -697,7 +963,7 @@ impl ApplicationHandler<UserEvent> for App {
                 };
                 if status != self.update {
                     self.update = status;
-                    self.tray.set_menu(menu::tray_items(&self.cfg, &self.lib, &self.update));
+                    self.refresh_tray();
                 }
                 if install_now {
                     self.install_update();
@@ -714,7 +980,7 @@ impl ApplicationHandler<UserEvent> for App {
                     Err(e) => self.update = update::Status::Failed(release, e),
                 }
                 self.update_busy = false;
-                self.tray.set_menu(menu::tray_items(&self.cfg, &self.lib, &self.update));
+                self.refresh_tray();
             }
         }
     }
@@ -723,11 +989,34 @@ impl ApplicationHandler<UserEvent> for App {
         let Some(i) = self.widgets.iter().position(|w| w.window.id() == id) else { return };
         let Some(c) = self.cfg.clock(&self.widgets[i].id).cloned() else { return };
         match event {
-            WindowEvent::MouseInput { state: ElementState::Pressed, button: MouseButton::Left, .. } if !c.locked => {
-                let _ = self.widgets[i].window.drag_window();
+            WindowEvent::CursorMoved { position, .. } => {
+                let w = &mut self.widgets[i];
+                w.cursor = (position.x as f32, position.y as f32);
+                if !w.buttons.is_empty() || w.over_button {
+                    let over = w.buttons.iter().any(|b| b.contains(w.cursor.0, w.cursor.1));
+                    if over != w.over_button {
+                        w.over_button = over;
+                        w.window.set_cursor(if over { winit::window::CursorIcon::Pointer } else { winit::window::CursorIcon::Default });
+                    }
+                }
+            }
+            WindowEvent::MouseInput { state: ElementState::Pressed, button: MouseButton::Left, .. } => {
+                let (x, y) = self.widgets[i].cursor;
+                if let Some(action) = self.widgets[i].buttons.iter().rev().find(|b| b.contains(x, y)).map(|b| b.action.clone()) {
+                    // A button: "toggle", "start-Tea", "add-5m"…
+                    let (cmd, what) = action.split_once('-').unwrap_or((action.as_str(), ""));
+                    self.timer_action(&c.id, cmd, what, "");
+                    self.refresh_visibility();
+                } else if self.state.timers.get(&c.id).is_some_and(|r| r.phase() == Phase::Done) {
+                    self.timer_action(&c.id, "dismiss", "", "");
+                    self.refresh_visibility();
+                } else if !c.locked {
+                    let _ = self.widgets[i].window.drag_window();
+                }
             }
             WindowEvent::MouseInput { state: ElementState::Released, button: MouseButton::Right, .. } => {
-                let m = menu::build(&menu::clock_items(&c, &self.cfg, &self.lib, Some(&self.update)));
+                let run = self.state.timers.get(&c.id);
+                let m = menu::build(&menu::clock_items(&c, &self.cfg, &self.lib, Some(&self.update), run));
                 platform::show_context_menu(&self.widgets[i].window, &m);
             }
             WindowEvent::CursorEntered { .. } | WindowEvent::CursorLeft { .. } => {
@@ -760,6 +1049,24 @@ impl ApplicationHandler<UserEvent> for App {
     fn exiting(&mut self, _el: &ActiveEventLoop) {
         let _ = self.state.save(&self.paths.state);
     }
+}
+
+/// The timer badge takes the clock face's colours: its bg/fg/accent, or the closest it has
+/// (Segment's LED colour, Vibes' paper and ink…).
+fn badge_colors(face: &Face, c: &ClockCfg) -> std::collections::BTreeMap<String, String> {
+    let v = face.var_values(&c.vars);
+    let pick = |names: &[&str]| names.iter().find_map(|n| v.get(*n).filter(|x| x.starts_with('#')).cloned());
+    let mut out = std::collections::BTreeMap::new();
+    for (key, names) in [
+        ("bg", &["bg", "card", "space", "paper", "dial", "bottom", "night_top"][..]),
+        ("fg", &["fg", "ink", "led"][..]),
+        ("accent", &["accent", "led", "on", "ink", "fg"][..]),
+    ] {
+        if let Some(colour) = pick(names) {
+            out.insert(key.to_string(), colour);
+        }
+    }
+    out
 }
 
 fn monitor_signature(el: &ActiveEventLoop) -> Vec<[i32; 4]> {

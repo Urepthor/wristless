@@ -1,5 +1,6 @@
 name = "Weekend"
 author = "Wristless"
+requires = "0.10"  # draws timers and stopwatches
 description = "The only countdown that matters: how long until the weekend."
 
 [vars]

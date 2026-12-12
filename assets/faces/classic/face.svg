@@ -4,6 +4,14 @@
     <rect id="min-tick" x="109.4" y="14" width="1.2" height="6" fill="{fg}" opacity="0.5"/>
   </defs>
   <circle cx="110" cy="110" r="104" fill="{bg}" stroke="{fg}" stroke-opacity="0.15" stroke-width="2"/>
+  {if timer_state != 'off'}
+  <g opacity="{timer_opacity}">
+    <path d="M110 110 L110 22 A88 88 0 {wedge_big} 1 {wedge_x} {wedge_y} Z" fill="{accent}" fill-opacity="0.2"/>
+    <path d="M110 22 A88 88 0 {wedge_big} 1 {wedge_x} {wedge_y}" fill="none" stroke="{accent}" stroke-width="3"/>
+    <text id="wristless-toggle" x="110" y="160" text-anchor="middle" font-family="Georgia, Times New Roman, serif" font-size="13" font-style="italic"
+          fill="{accent}">{if timer_state == 'done'}time's up{elif timer_kind == 'stopwatch'}{timer}{else}{timer} left{end}</text>
+  </g>
+  {end}
   <use href="#hour-tick"/>
   <use href="#hour-tick" transform="rotate(30 110 110)"/>
   <use href="#hour-tick" transform="rotate(60 110 110)"/>

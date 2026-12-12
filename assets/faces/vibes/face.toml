@@ -1,7 +1,12 @@
 name = "Vibes"
 author = "Wristless"
+requires = "0.10"  # draws timers and stopwatches
 description = "A sticky note that tells you what time it *feels* like. Coffee o'clock, food coma, go to sleep."
 
 [vars]
 paper = { type = "color", default = "#ffe873", label = "Note" }
 ink = { type = "color", default = "#2b2b3a", label = "Ink" }
+
+[computed]
+# The timer or stopwatch (see FACES.md, "Timers and stopwatches").
+height = "timer_state != 'off' ? 250 : 190"

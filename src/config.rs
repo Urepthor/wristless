@@ -50,6 +50,21 @@ impl GrabKey {
     }
 }
 
+/// How a clock shows a running timer or stopwatch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "kebab-case")]
+pub enum TimerDisplay {
+    /// Drawn by the watch face itself; faces without a timer design get the badge.
+    #[default]
+    Face,
+    /// A small badge under the clock.
+    Badge,
+    /// A small badge above the clock.
+    BadgeAbove,
+    /// Not shown (it still rings when it runs out).
+    Off,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum Show {
@@ -95,6 +110,8 @@ pub struct ClockCfg {
     pub fade_animation: bool,
     /// Keep this clock hidden until the "show over everything" shortcut is pressed.
     pub only_with_shortcut: bool,
+    /// How a running timer or stopwatch is shown on this clock.
+    pub timer_display: TimerDisplay,
     /// Overrides for the face's `[vars]`, e.g. `accent = "#ff6a3d"`.
     pub vars: BTreeMap<String, String>,
 }
@@ -120,6 +137,7 @@ impl Default for ClockCfg {
             faded_click_through: false,
             fade_animation: true,
             only_with_shortcut: false,
+            timer_display: TimerDisplay::Face,
             vars: BTreeMap::new(),
         }
     }
@@ -144,6 +162,106 @@ pub enum ShortcutMode {
     Hold,
 }
 
+/// A ready-made timer, started from the clock's menu, Settings or `wristless --timer start NAME`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct Preset {
+    pub name: String,
+    /// "25m", "1h30m", "90s", "4:30"…
+    pub duration: String,
+    /// Alarm sound for this timer; empty uses the one under [alarm].
+    pub sound: String,
+    /// Start again by itself when it runs out (it still rings).
+    pub repeat: bool,
+}
+
+impl Preset {
+    fn new(name: &str, duration: &str) -> Preset {
+        Preset { name: name.into(), duration: duration.into(), ..Preset::default() }
+    }
+
+    /// "Tea (3 min)"
+    pub fn title(&self) -> String {
+        match crate::timer::parse_duration(&self.duration) {
+            Some(s) if self.name.trim().is_empty() => crate::timer::format_duration(s),
+            Some(s) => format!("{} ({})", self.name.trim(), crate::timer::format_duration(s)),
+            None => format!("{} (duration?)", self.name.trim()),
+        }
+    }
+}
+
+/// A keyboard shortcut for timers and stopwatches. It works anywhere, even in fullscreen games,
+/// without taking focus.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct TimerKey {
+    /// e.g. "Ctrl+Alt+T"; empty = not set yet.
+    pub keys: String,
+    /// toggle (pause/resume, or start a stopwatch), stopwatch, start, add, restart, reset or dismiss.
+    pub action: String,
+    /// For start: one of your timers or a duration ("Tea", "25m"). For add: how much ("1m").
+    pub what: String,
+    /// Which clock; empty = the clock with a timer (or the first clock).
+    pub clock: String,
+}
+
+impl TimerKey {
+    fn new(action: &str, what: &str) -> TimerKey {
+        TimerKey { action: action.into(), what: what.into(), ..TimerKey::default() }
+    }
+}
+
+/// What the timer shortcuts can do, for Settings: (action, label).
+pub const TIMER_KEY_ACTIONS: &[(&str, &str)] = &[
+    ("toggle", "Pause / resume"),
+    ("stopwatch", "Start a stopwatch"),
+    ("start", "Start a timer"),
+    ("add", "Add time"),
+    ("restart", "Start over"),
+    ("reset", "Stop"),
+    ("dismiss", "Dismiss a ringing timer"),
+];
+
+/// Shortcuts ready to be given keys (none are set by default: they could clash with other programs).
+pub fn default_timer_keys() -> Vec<TimerKey> {
+    vec![TimerKey::new("toggle", ""), TimerKey::new("start", "Focus"), TimerKey::new("add", "1m"), TimerKey::new("reset", "")]
+}
+
+/// What happens when a timer runs out.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Alarm {
+    /// A built-in sound (chime, bell, digital, marimba, soft), a file in the sounds folder, a full
+    /// path to an audio file, or "none".
+    pub sound: String,
+    /// 0-100.
+    pub volume: u32,
+    /// How many times the sound plays; 0 keeps playing until the timer is dismissed.
+    pub plays: u32,
+    /// Seconds from one play to the next.
+    pub every: u32,
+    /// Seconds the clock keeps flashing before the timer clears itself; 0 waits for a click.
+    pub flash_for: u32,
+    /// Show clocks that only appear with the shortcut while their timer rings (never over games).
+    pub show_hidden_clocks: bool,
+}
+
+impl Default for Alarm {
+    fn default() -> Self {
+        Alarm { sound: crate::sound::DEFAULT.into(), volume: 80, plays: 3, every: 4, flash_for: 600, show_hidden_clocks: true }
+    }
+}
+
+pub fn default_presets() -> Vec<Preset> {
+    vec![
+        Preset::new("Tea", "3m"),
+        Preset::new("Break", "5m"),
+        Preset::new("Pasta", "10m"),
+        Preset::new("Focus", "25m"),
+        Preset::new("Hour", "1h"),
+    ]
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
@@ -159,6 +277,14 @@ pub struct Config {
     pub shortcut_mode: ShortcutMode,
     /// Hold this key to grab a faded clock that lets clicks through.
     pub grab_key: GrabKey,
+    /// A command run whenever a timer or stopwatch starts, pauses, resumes, rings or stops, with
+    /// the details in WRISTLESS_* environment variables. Empty runs nothing.
+    pub timer_command: String,
+    pub alarm: Alarm,
+    #[serde(rename = "timer")]
+    pub timers: Vec<Preset>,
+    #[serde(rename = "timer_key")]
+    pub timer_keys: Vec<TimerKey>,
     #[serde(rename = "clock")]
     pub clocks: Vec<ClockCfg>,
 }
@@ -175,6 +301,10 @@ impl Default for Config {
             shortcut: DEFAULT_SHORTCUT.into(),
             shortcut_mode: ShortcutMode::TapOrHold,
             grab_key: GrabKey::Ctrl,
+            timer_command: String::new(),
+            alarm: Alarm::default(),
+            timers: default_presets(),
+            timer_keys: default_timer_keys(),
             clocks: vec![ClockCfg::default()],
         }
     }
@@ -238,6 +368,8 @@ pub struct State {
     pub positions: BTreeMap<String, [i32; 2]>,
     /// The most recently removed clock, reused when a clock is added again.
     pub last_removed: Option<ClockCfg>,
+    /// Running, paused or ringing timers and stopwatches, per clock.
+    pub timers: BTreeMap<String, crate::timer::Run>,
 }
 
 impl State {
@@ -268,6 +400,12 @@ pub struct Paths {
     pub bring_back: PathBuf,
     /// Dropped by Settings ("Update now"); the running clock checks for and installs the update.
     pub update_request: PathBuf,
+    /// Your own alarm sounds.
+    pub sounds: PathBuf,
+    /// Timer requests from `wristless --timer …` and Settings, one JSON object per line.
+    pub timer_request: PathBuf,
+    /// Every running timer, rewritten whenever one changes, for other programs to read.
+    pub timers_json: PathBuf,
 }
 
 impl Paths {
@@ -283,6 +421,9 @@ impl Paths {
             faces: dir.join("faces"),
             bring_back: dir.join("bring-back.request"),
             update_request: dir.join("update.request"),
+            sounds: dir.join("sounds"),
+            timer_request: dir.join("timer.request"),
+            timers_json: dir.join("timers.json"),
             dir,
         }
     }

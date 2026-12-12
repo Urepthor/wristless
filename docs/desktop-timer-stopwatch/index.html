@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desktop Timer &amp; Stopwatch for Windows (Pomodoro too) – Wristless</title>
+<meta name="description" content="A free desktop timer and stopwatch that stays on screen: Pomodoro and focus timers, kitchen and tea timers, alarm sounds including your own MP3s, keyboard shortcuts, and buttons right on the clock. Light, open source, for Windows.">
+<meta name="keywords" content="desktop timer, timer widget, stopwatch widget, pomodoro timer windows, focus timer, countdown timer desktop, always on top timer, kitchen timer app, tea timer, timer overlay">
+<link rel="canonical" href="https://urepthor.github.io/wristless/desktop-timer-stopwatch/">
+<meta name="theme-color" content="#16203f">
+<link rel="icon" type="image/png" href="../favicon.png">
+<link rel="apple-touch-icon" href="../img/icon.png">
+<link rel="stylesheet" href="../style.css">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Wristless">
+<meta property="og:title" content="Desktop Timer &amp; Stopwatch for Windows (Pomodoro too) – Wristless">
+<meta property="og:description" content="A free desktop timer and stopwatch that stays on screen: Pomodoro and focus timers, alarm sounds including your own MP3s, keyboard shortcuts and buttons right on the clock.">
+<meta property="og:url" content="https://urepthor.github.io/wristless/desktop-timer-stopwatch/">
+<meta property="og:image" content="https://urepthor.github.io/wristless/img/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Desktop Timer &amp; Stopwatch for Windows (Pomodoro too) – Wristless">
+<meta name="twitter:description" content="A free desktop timer and stopwatch that stays on screen: Pomodoro and focus timers, alarm sounds including your own MP3s, keyboard shortcuts and buttons right on the clock.">
+<meta name="twitter:image" content="https://urepthor.github.io/wristless/img/social.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "BreadcrumbList",
+ "itemListElement": [
+  { "@type": "ListItem", "position": 1, "name": "Wristless", "item": "https://urepthor.github.io/wristless/" },
+  { "@type": "ListItem", "position": 2, "name": "Desktop timer & stopwatch", "item": "https://urepthor.github.io/wristless/desktop-timer-stopwatch/" }
+ ]
+}
+</script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "mainEntity": [
+  { "@type": "Question", "name": "Can Wristless be a Pomodoro timer?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. It comes with Focus (25 minutes) and Break (5 minutes) timers, and the Focus watch face has buttons for both right on the clock. Set any timer to repeat by itself, give each its own sound, and start them with a keyboard shortcut." } },
+  { "@type": "Question", "name": "Can I use my own alarm sound?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Put an MP3 or WAV file in the sounds folder (Settings, Timers & sounds, Open sounds folder) and pick it for the alarm or for one timer. Five sounds are built in: chime, bell, digital, marimba and soft." } },
+  { "@type": "Question", "name": "Does the timer keep running if I close Wristless or restart?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Timers and stopwatches are saved with their end time, so they keep counting through a restart or an update, and a timer that ran out meanwhile rings when Wristless starts again." } },
+  { "@type": "Question", "name": "Can I control the timer with the keyboard?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. In Settings, Timers & sounds, give any action its own keys: pause or resume, start a stopwatch, start one of your timers, add time, start over, stop or dismiss. The shortcuts work anywhere, even in fullscreen games, without taking focus." } },
+  { "@type": "Question", "name": "Will a timer interrupt my game?", "acceptedAnswer": { "@type": "Answer", "text": "No. Wristless never takes focus and never shows over a fullscreen game when a timer ends; it only plays the sound. Press the shortcut to see the clock over the game whenever you want." } },
+  { "@type": "Question", "name": "Can a timer start other things, like a smart light or a webhook?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Set a command that runs on every timer event (start, pause, resume, done, stop) with the details in environment variables. Scripts can also read timers.json, and control timers with wristless --timer start 25m, --timer toggle and more." } }
+ ]
+}
+</script>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../"><img src="../img/icon.png" alt="" width="30" height="30">Wristless</a>
+    <nav class="links" aria-label="Main">
+      <a href="../#download">Download</a>
+      <a href="../#faces">Watch faces</a>
+      <a href="../#faq">FAQ</a>
+      <a class="gh" href="https://github.com/Urepthor/wristless">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="wrap">
+<article class="article">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Wristless</a> › Desktop timer &amp; stopwatch</nav>
+  <h1>A desktop timer and stopwatch that stays in sight</h1>
+  <p class="lead">Phone timers get forgotten and browser tabs get closed. Wristless puts the timer right on your desktop, or floating above your apps, drawn by the clock face itself. When time's up it flashes and rings, with your own sound if you like.</p>
+  <div class="cta">
+    <a class="btn primary" href="https://github.com/Urepthor/wristless/releases/latest/download/Wristless-Setup.exe">⬇&nbsp; Download for Windows</a>
+    <a class="btn" href="https://github.com/Urepthor/wristless/releases/latest/download/Wristless-Portable.exe">Portable .exe</a>
+  </div>
+  <p class="small">Free and open source · under 9&nbsp;MB · Windows 10 and 11 · macOS and Linux experimental</p>
+  <figure><img src="../faces/timer-focus.png" alt="The Focus watch face: a ring counting down 18:24 of a focus timer, with Pause, +1 min and Stop buttons next to it" width="480" height="300" fetchpriority="high"><figcaption>The Focus face: a ring that counts down, with the buttons right on the clock.</figcaption></figure>
+
+  <h2>Timers for everything</h2>
+  <ul>
+    <li><b>Focus and Pomodoro:</b> 25 minutes of work, 5 minutes of break. Set a timer to repeat by itself and it keeps the rhythm going.</li>
+    <li><b>Tea, pasta, laundry:</b> a kitchen timer you can't miss, because it sits on the screen you're looking at.</li>
+    <li><b>Breaks while gaming:</b> start one with a keyboard shortcut without leaving the game; it rings without ever popping up over it.</li>
+    <li><b>A stopwatch:</b> for workouts, meetings, speedruns or how long that build takes.</li>
+  </ul>
+  <p>Name your own timers (<i>Tea 3 min</i>, <i>Stand up 50 min</i>), give each its own sound, and start them from a clock's right-click menu, from Settings, with a keyboard shortcut, or by clicking a button on the clock. Every clock can run its own timer or stopwatch, and they keep going through restarts and updates.</p>
+
+  <h2>Every watch face shows it its own way</h2>
+  <p>A timer doesn't cover your clock with a box: each of the 18 built-in faces draws it in its own style. Faces you make yourself, or download, get a small badge under the clock instead (or above it, or nothing; your choice per clock).</p>
+  <div class="grid faces">
+    <figure class="face"><img src="../faces/timer-chrono.png" alt="The Chrono face: an analog stopwatch with a crown and two pushers, timing 12:47" loading="lazy" width="360" height="420"><b>Chrono</b><span>A stopwatch you click like a real one: the crown starts and stops</span></figure>
+    <figure class="face"><img src="../faces/timer-classic.png" alt="Classic analog clock with a red kitchen-timer wedge showing the minutes left" loading="lazy" width="330" height="330"><b>Classic</b><span>A kitchen-timer wedge that shrinks as time runs out</span></figure>
+    <figure class="face"><img src="../faces/timer-solar.png" alt="Solar system clock with a comet orbiting the Sun as the timer runs" loading="lazy" width="510" height="600"><b>Solar</b><span>A comet that's back where it started when the timer ends</span></figure>
+    <figure class="face"><img src="../faces/timer-terminal.png" alt="Terminal clock with a block-character progress bar for the timer" loading="lazy" width="510" height="225"><b>Terminal</b><span>A progress bar in block characters</span></figure>
+    <figure class="face"><img src="../faces/timer-melty.png" alt="Melting clock with an hourglass on the table" loading="lazy" width="420" height="285"><b>Melty</b><span>An hourglass, sand trickling down</span></figure>
+    <figure class="face"><img src="../faces/timer-vibes.png" alt="Sticky note clock with a second note saying Time's up" loading="lazy" width="540" height="375"><b>Vibes</b><span>A sticky note pops up when time's up</span></figure>
+  </div>
+
+  <h2>Click it, or use a shortcut</h2>
+  <p>Click the timer on any built-in face to pause or resume it. The Focus face has buttons to start your timers, pause, add a minute and stop; Chrono has a crown and two pushers. In <b>Settings → Timers &amp; sounds</b> you can give pause/resume, start a stopwatch, start one of your timers, add time, start over, stop and dismiss their own keyboard shortcuts. They work anywhere, even in fullscreen games, without taking focus.</p>
+
+  <h2>When time's up</h2>
+  <p>The clock flashes and plays a sound until you click it: <b>chime, bell, digital, marimba or soft</b> (made for Wristless and free to use), or <b>your own MP3 or WAV</b>: drop it in the sounds folder and pick it. Choose the volume, how many times it plays, and how long the clock flashes. A clock that only shows with the shortcut pops up while its timer rings, but never over a fullscreen game: there you just hear it.</p>
+
+  <h2>Connect it to anything</h2>
+  <p>For power users, timers plug into everything else without plugins or accounts:</p>
+  <ul>
+    <li><b>A command on every event</b> (start, pause, resume, add, done, stop), with the details in environment variables. Flash a smart light, post to a webhook, pause your music, log your focus hours.</li>
+    <li><b>A status file</b>, <code>timers.json</code>, rewritten only when something changes, with each timer's end time, so status bars and scripts can count down on their own.</li>
+    <li><b>Command-line control</b> for hotkey tools, stream decks and scripts:</li>
+  </ul>
+<pre>wristless --timer start 25m --label Focus
+wristless --timer start Tea
+wristless --timer toggle        # pause / resume
+wristless --timer add 5m
+wristless --timer status        # every timer, as JSON</pre>
+
+  <h2>Still feather-light</h2>
+  <p>A clock without a timer does no timer work at all. A running timer redraws once a second, like a clock that shows seconds: about 0.2% of one CPU core, measured on Windows 11. Sounds play through the system's own audio, so Wristless itself stays a single small program.</p>
+
+  <h2>Set it up in a minute</h2>
+  <ol>
+    <li><a href="https://github.com/Urepthor/wristless/releases/latest/download/Wristless-Setup.exe">Download Wristless</a> and run the installer.</li>
+    <li>Right-click the clock → <b>Timer &amp; stopwatch</b> → <b>Start Focus (25 min)</b>. Or pick the <b>Focus</b> or <b>Chrono</b> watch face and click its buttons.</li>
+    <li>Make your own timers, choose a sound and set shortcuts in <b>Settings → Timers &amp; sounds</b>.</li>
+  </ol>
+
+  <section class="faq" aria-labelledby="faq-title" style="padding:40px 0 0">
+    <h2 id="faq-title">Questions</h2>
+    <details><summary>Can Wristless be a Pomodoro timer?</summary><p>Yes. It comes with Focus (25 minutes) and Break (5 minutes) timers, and the Focus watch face has buttons for both right on the clock. Set any timer to repeat by itself, give each its own sound, and start them with a keyboard shortcut.</p></details>
+    <details><summary>Can I use my own alarm sound?</summary><p>Yes. Put an MP3 or WAV file in the sounds folder (<b>Settings → Timers &amp; sounds → Open sounds folder</b>) and pick it for the alarm or for one timer. Five sounds are built in: chime, bell, digital, marimba and soft.</p></details>
+    <details><summary>Does the timer keep running if I close Wristless or restart?</summary><p>Yes. Timers and stopwatches are saved with their end time, so they keep counting through a restart or an update, and a timer that ran out meanwhile rings when Wristless starts again.</p></details>
+    <details><summary>Can I control the timer with the keyboard?</summary><p>Yes. In <b>Settings → Timers &amp; sounds</b>, give any action its own keys: pause or resume, start a stopwatch, start one of your timers, add time, start over, stop or dismiss. The shortcuts work anywhere, even in fullscreen games, without taking focus.</p></details>
+    <details><summary>Will a timer interrupt my game?</summary><p>No. Wristless never takes focus and never shows over a fullscreen game when a timer ends; it only plays the sound. Press the shortcut to see the clock over the game whenever you want.</p></details>
+    <details><summary>Can a timer start other things, like a smart light or a webhook?</summary><p>Yes. Set a command that runs on every timer event (start, pause, resume, done, stop) with the details in environment variables. Scripts can also read <code>timers.json</code>, and control timers with <code>wristless --timer start 25m</code>, <code>--timer toggle</code> and more. See the <a href="https://github.com/Urepthor/wristless#connect-timers-to-anything">README</a>.</p></details>
+  </section>
+  <section aria-labelledby="more-title" style="padding:40px 0 0">
+    <h2 id="more-title">More about Wristless</h2>
+    <div class="related">
+    <a href="../clock-overlay-for-games/"><div class="card"><h3>See the time in fullscreen games</h3><p>One shortcut shows your clock over any game, without taking focus.</p></div></a>
+    <a href="../ai-watch-faces/"><div class="card"><h3>Design a watch face with AI</h3><p>Describe a look, and ChatGPT, Claude or Gemini builds it, timer design included.</p></div></a>
+    <a href="../"><div class="card"><h3>Wristless home</h3><p>All 18 watch faces, downloads for every platform and the full FAQ.</p></div></a>
+    </div>
+  </section>
+</article>
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span><a href="../">Wristless</a> · free &amp; open source (MIT)</span>
+    <span><a href="../windows-11-desktop-clock/">Windows desktop clock</a> · <a href="../desktop-timer-stopwatch/">Desktop timer</a> · <a href="../clock-overlay-for-games/">Clock for games</a> · <a href="../oled-desktop-clock/">OLED-safe clock</a> · <a href="../ai-watch-faces/">AI watch faces</a> · <a href="https://github.com/Urepthor/wristless">Source code</a></span>
+  </div>
+</footer>
+</body>
+</html>

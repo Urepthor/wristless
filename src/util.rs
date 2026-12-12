@@ -18,11 +18,19 @@ pub fn open_path(target: &str) {
 
 /// Open the Settings window (a separate process, so the clock itself stays tiny).
 pub fn open_settings(clock_id: Option<&str>) {
+    open_settings_at(clock_id, "");
+}
+
+/// Open Settings on a tab ("timers", "appearance"…).
+pub fn open_settings_at(clock_id: Option<&str>, tab: &str) {
     let Ok(exe) = std::env::current_exe() else { return };
     let mut cmd = Command::new(exe);
     cmd.arg("--settings");
     if let Some(id) = clock_id {
         cmd.arg(id);
+        if !tab.is_empty() {
+            cmd.arg(tab);
+        }
     }
     let _ = cmd.spawn();
 }

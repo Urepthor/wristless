@@ -10,6 +10,29 @@ use resvg::usvg::{self, fontdb};
 use crate::config::ClockCfg;
 use crate::face::Face;
 
+/// Anything in a face with an id starting with this is a button: `wristless-toggle`,
+/// `wristless-start-Tea`, `wristless-add-5m`… (the part after the prefix is the action).
+pub const BUTTON_PREFIX: &str = "wristless-";
+
+/// A clickable part of a clock: its box in pixels (left, top, right, bottom) and what it does.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Button {
+    pub rect: [f32; 4],
+    pub action: String,
+}
+
+impl Button {
+    pub fn contains(&self, x: f32, y: f32) -> bool {
+        x >= self.rect[0] && x < self.rect[2] && y >= self.rect[1] && y < self.rect[3]
+    }
+
+    pub fn moved(mut self, dx: i32, dy: i32) -> Button {
+        let (dx, dy) = (dx as f32, dy as f32);
+        self.rect = [self.rect[0] + dx, self.rect[1] + dy, self.rect[2] + dx, self.rect[3] + dy];
+        self
+    }
+}
+
 pub struct Renderer {
     fontdb: Arc<fontdb::Database>,
     loaded_fonts: HashSet<PathBuf>,
@@ -45,16 +68,31 @@ impl Renderer {
         let vars: BTreeMap<String, String> = face.var_values(&clock.vars);
         let mut computed: HashMap<&str, String> = HashMap::new();
         for (name, expr) in &face.computed {
-            let lookup = |n: &str| computed.get(n).cloned().or_else(|| vars.get(n).cloned()).or_else(|| tokens.get(n).cloned());
+            let lookup = |n: &str| {
+                computed
+                    .get(n)
+                    .cloned()
+                    .or_else(|| vars.get(n).cloned())
+                    .or_else(|| tokens.get(n).cloned())
+                    .or_else(|| crate::timer::idle(n))
+            };
             let value = expr.eval(&lookup, now).map_err(|e| format!("face.toml [computed] {name}: {e}"))?;
             computed.insert(name, value.to_text());
         }
-        let lookup = |n: &str| computed.get(n).cloned().or_else(|| vars.get(n).cloned()).or_else(|| tokens.get(n).cloned());
+        // Timer placeholders fall back to "no timer" values: nothing is computed for clocks without one.
+        let lookup = |n: &str| {
+            computed.get(n).cloned().or_else(|| vars.get(n).cloned()).or_else(|| tokens.get(n).cloned()).or_else(|| crate::timer::idle(n))
+        };
         face.template.render(&lookup, now, out).map_err(|e| format!("face.svg: {e}"))
     }
 
     /// Render SVG text at `scale` (1.0 = the SVG's own size in pixels).
     pub fn render(&mut self, face: &Face, svg: &str, scale: f32) -> Result<Pixmap, String> {
+        self.render_with_buttons(face, svg, scale).map(|(p, _)| p)
+    }
+
+    /// Render, and list the face's buttons (only looked for when the SVG mentions one).
+    pub fn render_with_buttons(&mut self, face: &Face, svg: &str, scale: f32) -> Result<(Pixmap, Vec<Button>), String> {
         for font in face.font_files() {
             if self.loaded_fonts.insert(font.clone()) {
                 let _ = Arc::make_mut(&mut self.fontdb).load_font_file(&font);
@@ -70,7 +108,11 @@ impl Renderer {
         let mut pixmap = Pixmap::new(w, h).ok_or("could not allocate image")?;
         resvg::render(&tree, Transform::from_scale(scale, scale), &mut pixmap.as_mut());
         self.keep_fonts_mapped(&tree);
-        Ok(pixmap)
+        let mut buttons = Vec::new();
+        if svg.contains(BUTTON_PREFIX) {
+            collect_buttons(tree.root(), scale, &mut buttons);
+        }
+        Ok((pixmap, buttons))
     }
 
     /// Fonts are read from disk on every use by default. Keep the few fonts a face actually uses
@@ -146,6 +188,34 @@ pub fn with_border(pixmap: &Pixmap, r: i32, (dx, dy): (i32, i32)) -> Pixmap {
     out
 }
 
+/// Put a timer badge under (or above) a clock's picture, centred on it. Returns the combined picture
+/// and how far down the clock itself now starts (0 unless the badge is above).
+/// Also returns where the badge went, so its buttons can be placed.
+pub fn stack(face: &Pixmap, badge: &Pixmap, above: bool, gap: u32) -> (Pixmap, i32, (i32, i32)) {
+    let bx = face.width().saturating_sub(badge.width()) / 2;
+    let w = face.width().max(bx + badge.width());
+    let mut out = Pixmap::new(w, face.height() + gap + badge.height()).expect("clock size");
+    let (fy, by) = if above { (badge.height() + gap, 0) } else { (0, face.height() + gap) };
+    let paint = PixmapPaint::default();
+    out.draw_pixmap(0, fy as i32, face.as_ref(), &paint, Transform::identity(), None);
+    out.draw_pixmap(bx as i32, by as i32, badge.as_ref(), &paint, Transform::identity(), None);
+    (out, fy as i32, (bx as i32, by as i32))
+}
+
+fn collect_buttons(g: &usvg::Group, scale: f32, out: &mut Vec<Button>) {
+    for node in g.children() {
+        if let Some(action) = node.id().strip_prefix(BUTTON_PREFIX)
+            && let Some(r) = node.abs_bounding_box()
+        {
+            let rect = [r.left() * scale, r.top() * scale, r.right() * scale, r.bottom() * scale];
+            out.push(Button { rect, action: action.to_string() });
+        }
+        if let usvg::Node::Group(g) = node {
+            collect_buttons(g, scale, out);
+        }
+    }
+}
+
 /// Scale the whole clock's opacity (premultiplied pixels, so every channel scales).
 pub fn fade(pixmap: &mut Pixmap, opacity: f32) {
     let k = (opacity.clamp(0.0, 1.0) * 256.0) as u32;
@@ -219,8 +289,22 @@ mod bench {
 
 #[cfg(test)]
 mod tests {
-    use super::{fade, pixel_shift};
+    use super::{Renderer, fade, pixel_shift};
     use resvg::tiny_skia::{Color, Pixmap};
+
+    #[test]
+    fn finds_buttons_where_they_are_drawn() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100">
+            <g transform="translate(10 20)"><g id="wristless-start-Tea"><rect width="40" height="20" fill="#fff"/></g></g>
+            <rect id="wristless-toggle" x="100" y="0" width="50" height="50" fill="#000" fill-opacity="0.01"/>
+            <rect id="decoration" width="5" height="5" fill="#fff"/>
+        </svg>"##;
+        let face = crate::face::Face::parse("t", "", svg, None).unwrap();
+        let (_, buttons) = Renderer::new().render_with_buttons(&face, svg, 2.0).unwrap();
+        let found: Vec<(&str, [f32; 4])> = buttons.iter().map(|b| (b.action.as_str(), b.rect)).collect();
+        assert_eq!(found, [("start-Tea", [20.0, 40.0, 100.0, 80.0]), ("toggle", [200.0, 0.0, 300.0, 100.0])]);
+        assert!(buttons[0].contains(21.0, 41.0) && !buttons[0].contains(101.0, 41.0));
+    }
 
     #[test]
     fn fade_scales_every_channel() {

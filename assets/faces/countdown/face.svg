@@ -1,12 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="150" viewBox="0 0 320 150">
   <rect width="320" height="150" rx="22" fill="{bg}" fill-opacity="{bg_opacity}"/>
   <g font-family="Segoe UI, Helvetica Neue, Arial, sans-serif">
-    <text x="26" y="40" font-size="12" font-weight="700" letter-spacing="3" fill="{accent}">{event|upper}</text>
-    <text x="24" y="92" font-size="44" font-weight="700" fill="{fg}">{headline}</text>
-    <text x="26" y="118" font-size="13" fill="{fg}" fill-opacity="0.7">{detail}</text>
-    {if days >= 2 and not is_today}
+    <text x="26" y="40" font-size="12" font-weight="700" letter-spacing="3" fill="{accent}">{if timer_state != 'off'}{if timer_kind == 'stopwatch'}STOPWATCH{else}{timer_label|upper} TIMER{end}{else}{event|upper}{end}</text>
+    <text id="{if timer_state != 'off'}wristless-toggle{else}x{end}" x="24" y="92" font-size="44" font-weight="700" fill="{fg}" opacity="{= timer_state == 'off' ? 1 : timer_opacity}">{if timer_state != 'off'}{if timer_state == 'done'}Done!{else}{timer}{end}{else}{headline}{end}</text>
+    <text x="26" y="118" font-size="13" fill="{fg}" fill-opacity="0.7">{if timer_state != 'off'}{if timer_state == 'done'}{timer_label} is done{elif timer_kind == 'stopwatch'}and counting{else}{timer_words} to go{end}{else}{detail}{end}</text>
+    {if timer_state == 'off' and days >= 2 and not is_today}
     <text x="294" y="118" text-anchor="end" font-size="11" fill="{fg}" fill-opacity="0.45">+ {= duration_long(left % 86400)}</text>
     {end}
   </g>
+  {if timer_state != 'off'}
+  <rect x="26" y="130" width="268" height="3" rx="1.5" fill="{fg}" fill-opacity="0.15"/>
+  <rect x="26" y="130" width="{= timer_frac * 268}" height="3" rx="1.5" fill="{accent}"/>
+  {else}
   <rect x="26" y="130" width="40" height="3" rx="1.5" fill="{accent}"/>
+  {end}
 </svg>

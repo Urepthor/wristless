@@ -1,0 +1,21 @@
+name = "Timer badge"
+author = "Wristless"
+requires = "0.10"
+description = """The badge shown under (or above) clocks whose face has no timer design of its own.
+Make your own: put a folder called timer-badge with a face.toml and face.svg in the faces folder.
+Its bg, fg and accent colours come from the clock's face."""
+
+[vars]
+bg = { type = "color", default = "#11141c", label = "Background" }
+fg = { type = "color", default = "#f2f4f8", label = "Text" }
+accent = { type = "color", default = "#5fd39a", label = "Accent" }
+
+[computed]
+done = "timer_state == 'done'"
+# The badge grows with its text: "4:59", "18:24", "1:02:03" or "Time's up".
+chars = "done ? 9 : timer_secs >= 3600 ? 7 : timer_secs >= 600 ? 5 : 4"
+w = "done ? 58 + chars * 10 : 96 + chars * 10.5"
+back = "done ? accent : bg"
+text = "done ? bg : fg"
+ink = "done ? bg : accent"
+hand = "timer_frac * 360"

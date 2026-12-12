@@ -1,0 +1,16 @@
+name = "Chrono"
+author = "Wristless"
+requires = "0.10"
+description = "An analog stopwatch you can click: the crown starts, pauses and resumes; the right pusher resets; the left one starts a quick timer. A normal watch with small seconds the rest of the time."
+
+[vars]
+case = { type = "color", default = "#c4c8cf", label = "Case" }
+dial = { type = "color", default = "#16181e", label = "Dial" }
+fg = { type = "color", default = "#f2f2f2", label = "Hands and numbers" }
+accent = { type = "color", default = "#ff6a3d", label = "Stopwatch hand" }
+quick = { type = "text", default = "5m", label = "Left pusher starts (one of your timers, or a duration)" }
+
+[computed]
+# The big hand sweeps the seconds of the stopwatch or timer; the register counts its minutes.
+chrono = "timer_state == 'off' ? 0 : timer_secs % 60 * 6"
+register = "timer_state == 'off' ? sec_deg : floor(timer_secs / 60) % 30 * 12"

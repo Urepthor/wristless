@@ -14,7 +14,9 @@ mod settings_ui;
 #[cfg(windows)]
 mod setup;
 mod shortcut;
+mod sound;
 mod template;
+mod timer;
 mod tray;
 mod update;
 mod util;
@@ -31,7 +33,14 @@ Wristless - a tiny desktop clock with custom watch faces
 
 Usage:
   wristless                          Start the clock (or open Settings if it is already running)
-  wristless --settings [CLOCK [TAB]] Open Settings (TAB: clock, appearance, face, behaviour, about)
+  wristless --settings [CLOCK [TAB]] Open Settings (TAB: clock, appearance, face, behaviour, timers, about)
+  wristless --timer start <25m|4:30|NAME> [--label TEXT] [--clock ID]
+                                     Start a timer: a duration, or the name of one from Settings
+  wristless --timer stopwatch [--label TEXT] [--clock ID]
+  wristless --timer pause|resume|toggle|reset|dismiss [--clock ID]
+  wristless --timer add <5m> [--clock ID]
+                                     Control the running clock's timers (for hotkeys, scripts, stream decks)
+  wristless --timer status           Print every timer as JSON (also kept in timers.json)
   wristless --check-face <FACE>      Check a watch face for problems
   wristless --render-face <FACE> <OUT.png> [--time HH:MM:SS] [--date YYYY-MM-DD] [--scale N]
                                      Render a face to a PNG image (great for AI previews)
@@ -78,6 +87,7 @@ fn main() -> ExitCode {
             settings_ui::run(paths, args.get(1).cloned(), args.get(2).cloned())
         }
         Some("--check-face") => check_face(args.get(1)),
+        Some("--timer") => timer_cli(&args[1..]),
         Some("--render-face") => render_face(&args[1..]),
         Some("--bring-back") => {
             let paths = Paths::get();
@@ -97,6 +107,10 @@ fn main() -> ExitCode {
             for (name, what) in clock::TOKENS {
                 println!("  {name:<14} {what}");
             }
+            println!("\nTimers and stopwatches (draw them inside {{if timer_state != 'off'}} ... {{end}}):\n");
+            for (name, what) in timer::TOKENS {
+                println!("  {name:<16} {what}");
+            }
             println!("\nFunctions (inside {{= ...}}, {{if ...}} and [computed]):\n");
             for (name, what) in expr::FUNCTIONS {
                 println!("  {name:<30} {what}");
@@ -115,6 +129,52 @@ fn main() -> ExitCode {
         }
         Some(other) => {
             eprintln!("unknown option {other}\n\n{HELP}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// `wristless --timer …`: hand a request to the running clock, which picks it up within a second.
+fn timer_cli(args: &[String]) -> ExitCode {
+    let paths = Paths::get();
+    let opt = |name: &str| args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).cloned().unwrap_or_default();
+    let cmd = args.first().map(String::as_str).unwrap_or("status");
+    let what = args.get(1).filter(|a| !a.starts_with("--")).cloned().unwrap_or_default();
+    match cmd {
+        "status" => {
+            let json = std::fs::read_to_string(&paths.timers_json).unwrap_or_else(|_| "{ \"timers\": [] }".into());
+            println!("{}", json.trim());
+            return ExitCode::SUCCESS;
+        }
+        "start" => {
+            let cfg = config::Config::load(&paths.settings).unwrap_or_default();
+            let named = cfg.timers.iter().any(|p| p.name.trim().eq_ignore_ascii_case(what.trim()) && !what.trim().is_empty());
+            if !named && timer::parse_duration(&what).is_none() {
+                let names: Vec<&str> = cfg.timers.iter().map(|p| p.name.as_str()).collect();
+                eprintln!("start what? Give a duration (25m, 1h30m, 90s, 4:30) or a timer from Settings: {}", names.join(", "));
+                return ExitCode::FAILURE;
+            }
+        }
+        "add" if timer::parse_duration(&what).is_none() => {
+            eprintln!("add how much? For example: wristless --timer add 5m");
+            return ExitCode::FAILURE;
+        }
+        "add" | "stopwatch" | "pause" | "resume" | "toggle" | "reset" | "dismiss" => {}
+        other => {
+            eprintln!("unknown timer command \"{other}\"\n\n{HELP}");
+            return ExitCode::FAILURE;
+        }
+    }
+    // Nobody to hand it to? Then don't leave a request lying around for the next start.
+    if single_instance(&paths.dir.join(".clock.lock")).is_some() {
+        eprintln!("Wristless isn't running. Start it first.");
+        return ExitCode::FAILURE;
+    }
+    let req = timer::Request { cmd: cmd.into(), what, label: opt("--label"), clock: opt("--clock") };
+    match timer::send(&paths.timer_request, &req) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("could not reach Wristless: {e}");
             ExitCode::FAILURE
         }
     }
@@ -179,7 +239,7 @@ fn check_face(arg: Option<&String>) -> ExitCode {
     };
     let mut problems = Vec::new();
     let known = |name: &str| {
-        clock::TOKENS.iter().any(|(t, _)| *t == name)
+        clock::TOKENS.iter().chain(timer::TOKENS).any(|(t, _)| *t == name)
             || face.vars.iter().any(|v| v.key == name)
             || face.computed.iter().any(|(k, _)| k == name)
     };
@@ -250,7 +310,9 @@ fn is_color(s: &str) -> bool {
 
 fn render_face(args: &[String]) -> ExitCode {
     let (Some(face_arg), Some(out)) = (args.first(), args.get(1)) else {
-        eprintln!("usage: wristless --render-face <FACE> <OUT.png> [--time HH:MM:SS] [--date YYYY-MM-DD] [--scale N]");
+        eprintln!(
+            "usage: wristless --render-face <FACE> <OUT.png> [--time HH:MM:SS] [--date YYYY-MM-DD] [--scale N] [--set NAME=VALUE]..."
+        );
         return ExitCode::FAILURE;
     };
     let opt = |name: &str| args.iter().position(|a| a == name).and_then(|i| args.get(i + 1));
@@ -282,19 +344,27 @@ fn render_face(args: &[String]) -> ExitCode {
     }
     let scale = opt("--scale").and_then(|s| s.parse::<f32>().ok()).unwrap_or(2.0);
     let c = ClockCfg { seconds: true, ..ClockCfg::default() };
-    let tokens = clock::tokens(&now, &c);
+    let mut tokens = clock::tokens(&now, &c);
+    // Try a face with any placeholder value, e.g. --set time=04:59 (a one-shot command: leaking is fine).
+    for pair in args.windows(2).filter(|w| w[0] == "--set").filter_map(|w| w[1].split_once('=')) {
+        tokens.insert(Box::leak(pair.0.to_string().into_boxed_str()), pair.1.to_string());
+    }
     let mut svg = String::new();
     if let Err(e) = render::Renderer::fill(&face, &c, &tokens, &now, &mut svg) {
         eprintln!("ERROR: {e}");
         return ExitCode::FAILURE;
     }
     let mut renderer = render::Renderer::new();
-    match renderer.render(&face, &svg, scale).map(|p| p.save_png(out)) {
-        Ok(Ok(())) => {
+    match renderer.render_with_buttons(&face, &svg, scale).map(|(p, buttons)| (p.save_png(out), buttons)) {
+        Ok((Ok(()), buttons)) => {
             println!("Saved {out}");
+            for b in buttons {
+                let r = b.rect.map(|v| v / scale);
+                println!("Button \"{}\" at x {:.0}-{:.0}, y {:.0}-{:.0}", b.action, r[0], r[2], r[1], r[3]);
+            }
             ExitCode::SUCCESS
         }
-        Ok(Err(e)) => {
+        Ok((Err(e), _)) => {
             eprintln!("ERROR: could not write {out}: {e}");
             ExitCode::FAILURE
         }

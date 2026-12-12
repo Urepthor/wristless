@@ -18,6 +18,13 @@
     <text x="24" y="96" font-size="36" font-weight="700">{weekend_in}</text>
     <text x="26" y="124" font-size="12" fill-opacity="0.8">{time} · {weekday}</text>
   </g>
+  {if timer_state != 'off'}
+  <g id="wristless-toggle" opacity="{timer_opacity}">
+    <rect x="150" y="110" width="144" height="21" rx="10.5" fill="#ffffff" fill-opacity="0.22"/>
+    {if timer_state == 'paused'}<rect x="161" y="115.5" width="3" height="10" rx="1" fill="{fg}"/><rect x="167" y="115.5" width="3" height="10" rx="1" fill="{fg}"/>{else}<circle cx="166" cy="120.5" r="4" fill="{fg}"/>{end}
+    <text x="177" y="125" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="{fg}">{timer_label|upper} {if timer_state == 'done'}DONE{else}{timer}{end}</text>
+  </g>
+  {end}
   <rect x="26" y="140" width="268" height="6" rx="3" fill="{fg}" fill-opacity="0.25"/>
   <rect x="26" y="140" width="{week_frac*268}" height="6" rx="3" fill="{fg}" fill-opacity="0.9"/>
   <g font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="9" fill="{fg}" fill-opacity="0.7">

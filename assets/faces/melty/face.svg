@@ -18,6 +18,20 @@
   <path d="M0,122 H280 V166 H0 Z" fill="{table}"/>
   <path d="M0,166 H280 V171 H0 Z" fill="#000000" fill-opacity="0.25"/>
   <ellipse cx="140" cy="182" rx="80" ry="12" fill="#000000" fill-opacity="0.12"/>
+  {if timer_state != 'off'}
+  <g id="wristless-toggle" opacity="{timer_opacity}">
+    <g transform="translate(250 86) rotate(-6)">
+      <rect x="-16" y="-27" width="32" height="4" rx="2" fill="{table}"/>
+      <rect x="-16" y="23" width="32" height="4" rx="2" fill="{table}"/>
+      <path d="M-13 -23 H13 L2 0 L13 23 H-13 L-2 0 Z" fill="#ffffff" fill-opacity="0.35" stroke="{ink}" stroke-width="1.3"/>
+      <polygon points="-1.5,-1 1.5,-1 {= 1.5 + 10 * timer_left_frac},{= -1 - 21 * timer_left_frac} {= -1.5 - 10 * timer_left_frac},{= -1 - 21 * timer_left_frac}" fill="#e3b04b"/>
+      {if timer_state == 'running'}<path d="M0 0 V22" stroke="#e3b04b" stroke-width="1"/>{end}
+      <polygon points="-12,22.5 12,22.5 0,{= 22.5 - 16 * timer_frac}" fill="#e3b04b"/>
+    </g>
+    <text x="257" y="148" text-anchor="middle" font-family="Georgia, Times New Roman, serif" font-style="italic" font-size="12"
+          fill="#ffffff" fill-opacity="0.85">{if timer_state == 'done'}done{else}{timer}{end}</text>
+  </g>
+  {end}
 
   <g filter="url(#melt)">
     <g clip-path="url(#dial-shape)">

@@ -1,8 +1,13 @@
 name = "Pill"
 author = "Wristless"
+requires = "0.10"  # draws timers and stopwatches
 description = "A compact pill, made for floating on top of your apps."
 
 [vars]
 bg = { type = "color", default = "#11141c", label = "Background" }
 fg = { type = "color", default = "#f2f4f8", label = "Text" }
 accent = { type = "color", default = "#5fd39a", label = "Accent" }
+
+[computed]
+# The timer or stopwatch (see FACES.md, "Timers and stopwatches").
+timer_line = "timer_kind == 'stopwatch' ? timer_frac : timer_left_frac"

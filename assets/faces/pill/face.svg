@@ -4,6 +4,18 @@
   <circle cx="25" cy="24" r="5" fill="{accent}"/>
   <text x="41" y="31.5" font-family="Segoe UI, Inter, Helvetica Neue, Arial, sans-serif"
         font-size="21" font-weight="600" fill="{fg}">{time}</text>
+  {if timer_state != 'off'}
+  <g opacity="{timer_opacity}">
+    <g id="wristless-toggle">
+    <rect x="180" y="9" width="98" height="30" rx="15" fill="{accent}"/>
+    <g transform="translate(197 24)">{if timer_kind == 'stopwatch'}<g fill="none" stroke="{bg}" stroke-width="1.8" stroke-linecap="round"><circle r="6" cy="1"/><path d="M0 -7 V-5 M-2 -8 H2 M0 1 L2.5 -1.5"/></g>{else}<path d="M-5 -7 H5 M-5 7 H5 M-4 -7 C-4 -2 4 2 4 7 M4 -7 C4 -2 -4 2 -4 7" fill="none" stroke="{bg}" stroke-width="1.8" stroke-linecap="round"/>{end}</g>
+    <text x="211" y="30" font-family="Segoe UI, Inter, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="700" fill="{bg}">{if timer_state == 'done'}Done!{else}{timer}{end}</text>
+    </g>
+    <rect x="41" y="40" width="130" height="2" rx="1" fill="{accent}" fill-opacity="0.2"/>
+    <rect x="41" y="40" width="{= timer_line * 130}" height="2" rx="1" fill="{accent}"/>
+  </g>
+  {else}
   <text x="272" y="30" text-anchor="end" font-family="Segoe UI, Inter, Helvetica Neue, Arial, sans-serif"
         font-size="13.5" fill="{fg}" fill-opacity="0.65">{wd} {day} {mon}</text>
+  {end}
 </svg>

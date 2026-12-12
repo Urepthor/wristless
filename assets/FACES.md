@@ -110,6 +110,57 @@ left  = "until(target)"                                     # target can be a [v
 - Functions: `min(a, b, …)`, `max(…)`, `abs(x)`, `floor(x)`, `ceil(x)`, `round(x)` / `round(x, decimals)`, `clamp(x, lo, hi)`, `sqrt(x)`, `pow(x, y)`, `sin(degrees)`, `cos(degrees)`, `between(x, lo, hi)` (1 if lo ≤ x < hi), `mix(a, b, t)` (numbers **or** `#rrggbb` colours, t from 0 to 1), `pick(i, a, b, c, …)` (item i counting from 0, wrapping around), `pad(x, width)` (`pad(7, 2)` = `07`), `fixed(x, decimals)`, `upper(s)`, `lower(s)`, `until(when)` (seconds until `"2026-12-25"`, `"2026-12-25 18:30"`, or the next `"12-25"` (yearly), `"18:00"` (daily), `"fri 17:00"` (weekly)), `since(date)` (seconds since `"2019-06-01"`), `duration(seconds)` (`2d 6h 12m`), `duration_long(seconds)` (`2 days 6 hours`).
 - Mistakes (an unknown name, a missing `{end}`, `=` instead of `==`) show as a red message on the clock that names the line, and `wristless --check-face` tests the face at many times of day so errors in other branches are caught too. `wristless --reference` lists every name and function.
 
+## Timers and stopwatches
+
+Every clock can run a timer or a stopwatch (from its right-click menu, Settings or `wristless --timer`). A face that uses any `{timer…}` placeholder draws it itself; other faces get a small badge under the clock. Draw your timer inside `{if timer_state != 'off'}` … `{end}`, so the face looks exactly as before when nothing runs:
+
+```svg
+{if timer_state != 'off'}
+<g opacity="{timer_opacity}">                          <!-- dims while paused, flashes when done -->
+  <rect x="20" y="120" width="200" height="4" rx="2" fill="{fg}" fill-opacity="0.2"/>
+  <rect x="20" y="120" width="{= timer_left_frac * 200}" height="4" rx="2" fill="{accent}"/>
+  <text x="20" y="145" fill="{accent}">{timer_label}: {if timer_state == 'done'}time's up!{else}{timer}{end}</text>
+</g>
+{end}
+```
+
+| Placeholder | Value |
+|---|---|
+| `{timer}` | `4:59`, or `1:02:03` from an hour up: time left on a timer, time counted on a stopwatch |
+| `{timer_state}` | `off`, `running`, `paused` or `done` (a timer that ran out; it rings and flashes until dismissed) |
+| `{timer_kind}` | `timer` or `stopwatch` |
+| `{timer_label}` | the timer's name, e.g. `Tea` or `Focus` (`Stopwatch` for a stopwatch) |
+| `{timer_secs}`, `{timer_total}` | seconds left (or counted), and a timer's full length in seconds |
+| `{timer_frac}`, `{timer_left_frac}` | 0 to 1: how much of the timer has gone by, and how much is left. On a stopwatch, `timer_frac` goes round once a minute |
+| `{timer_D1}` … `{timer_D4}` | the digits of MM:SS (HH:MM from an hour up), for flip cards, LEDs and binary dots |
+| `{timer_words}` | `eighteen minutes`, `thirty seconds`, `time's up` |
+| `{timer_opacity}` | 1 running, 0.5 paused, flashing between 1 and 0.25 when done |
+
+Tips: the built-in faces each have their own design (a kitchen-timer wedge on Classic, a comet on Solar, an hourglass on Melty, a block-character bar on Terminal). Make an editable copy of one to see how it's done. Don't name your own `[vars]` or `[computed]` values starting with `timer`, or they'd hide these. A face can grow while a timer runs (`height="{= timer_state != 'off' ? 250 : 200}"`): Wristless resizes the clock. Faces that use timer placeholders should say `requires = "0.10"`.
+
+**Buttons.** Anything with an `id` starting with `wristless-` can be clicked: a shape, a text, or a `<g>` group (its whole area counts). The rest of the id says what it does:
+
+| id | Click to |
+|---|---|
+| `wristless-toggle` | pause or resume; starts a stopwatch when nothing runs, dismisses a timer that rings |
+| `wristless-pause`, `wristless-resume` | pause, resume |
+| `wristless-stopwatch` | start a stopwatch |
+| `wristless-start-Tea`, `wristless-start-25m` | start one of the user's timers (by name, no spaces) or a duration (with a unit) |
+| `wristless-add-1m` | add time |
+| `wristless-restart`, `wristless-reset`, `wristless-dismiss` | start over, stop, dismiss |
+
+```svg
+<!-- always there: a button that starts a 25-minute focus timer -->
+<g id="wristless-start-25m"><rect x="20" y="150" width="80" height="24" rx="12" fill="{accent}"/>
+  <text x="60" y="167" text-anchor="middle" font-size="12" fill="{bg}">Focus</text></g>
+<!-- an invisible, bigger hit area: give it a tiny opacity, not 0 -->
+<rect id="wristless-toggle" x="0" y="0" width="300" height="60" fill="#000" fill-opacity="0.01"/>
+```
+
+The rest of the clock can still be dragged, so keep buttons small and put them where they belong. Put a button inside `{if timer_state != 'off'}` to show it only while a timer runs. `wristless --render-face` lists the buttons it finds and where.
+
+**The badge** is itself a little face. To restyle it, make a folder called `timer-badge` in the faces folder with your own `face.toml` and `face.svg` (start from [the built-in one](https://github.com/Urepthor/wristless/tree/main/assets/timer-badge)). It gets the timer placeholders, and its `bg`, `fg` and `accent` colours from the clock's face.
+
 ## Rules and tips
 
 1. **Prefer `{time}` and `{date}`** for text clocks, so the user's 12/24h, seconds and date-format settings apply. Leave room for the longest value: `12:34:56 PM`.

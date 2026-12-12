@@ -41,6 +41,17 @@
   <g transform="rotate({uranus_deg*-1} 170 170)"><circle cx="304" cy="170" r="4.6" fill="#9fe3e8"/></g>
   <g transform="rotate({neptune_deg*-1} 170 170)"><circle cx="324" cy="170" r="4.4" fill="#4f6fff"/></g>
 
+  {if timer_state != 'off'}
+  <g transform="rotate(-28 170 170)" opacity="{timer_opacity}">
+    <ellipse cx="170" cy="170" rx="150" ry="58" fill="none" stroke="#9fe3e8" stroke-opacity="0.5" stroke-dasharray="4 5"/>
+    <g transform="translate({= 170 + 150 * cos(comet)} {= 170 + 58 * sin(comet)})">
+      <path d="M0 0 L{= 46 * cos(comet)} {= 18 * sin(comet)}" stroke="#9fe3e8" stroke-width="7" stroke-linecap="round" stroke-opacity="0.18"/>
+      <path d="M0 0 L{= 34 * cos(comet)} {= 13 * sin(comet)}" stroke="#bff4ff" stroke-width="3" stroke-linecap="round" stroke-opacity="0.6"/>
+      <circle r="9" fill="#9fe3e8" fill-opacity="0.25"/>
+      <circle r="5" fill="#ffffff"/>
+    </g>
+  </g>
+  {end}
   <line x1="24" y1="342" x2="316" y2="342" stroke="{fg}" stroke-opacity="0.1"/>
   <text x="24" y="377" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="28" font-weight="300" fill="{fg}">{time}</text>
   <text x="24" y="392" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10" letter-spacing="1" fill="{fg}" fill-opacity="0.5">{date|upper}</text>
@@ -54,5 +65,5 @@
     </g>
     <circle r="10" fill="none" stroke="#e8e6dc" stroke-opacity="0.35"/>
   </g>
-  <text x="282" y="372" text-anchor="end" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11" fill="{fg}" fill-opacity="0.75">{moon_phase}</text>
+  <text id="{if timer_state != 'off'}wristless-toggle{else}x{end}" x="282" y="372" text-anchor="end" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11" fill="{fg}" fill-opacity="0.75">{if timer_state != 'off'}<tspan fill="#9fe3e8" fill-opacity="1">{if timer_state == 'done'}The comet is back!{elif timer_kind == 'stopwatch'}{timer_label} {timer}{else}Comet back in {timer}{end}</tspan>{else}{moon_phase}{end}</text>
 </svg>

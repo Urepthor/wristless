@@ -1,8 +1,10 @@
 name = "Rings"
 author = "Wristless"
+requires = "0.10"  # draws timers and stopwatches
 description = "Activity-style rings that fill up with the hours, minutes and seconds."
 
 [vars]
 bg = { type = "color", default = "#0b0d13", label = "Background" }
 fg = { type = "color", default = "#ffffff", label = "Text & minute ring" }
 accent = { type = "color", default = "#7aa2ff", label = "Hour & second rings" }
+timer_colour = { type = "color", default = "#ff9f43", label = "Timer" }

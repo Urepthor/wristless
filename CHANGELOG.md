@@ -9,6 +9,45 @@ Watch faces can declare the oldest version they work with in `face.toml` (`requi
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-12
+
+### Added
+- **Timers and stopwatches.** Right-click a clock → **Timer & stopwatch**, or use **Settings →
+  Timers & sounds**. Each clock can run one, and it keeps going through restarts and updates.
+  - **Your own timers:** a name, how long (`25m`, `1h30m`, `90s`, `4:30`), their own sound, and
+    optionally repeating by themselves. Tea, Break, Pasta, Focus and Hour to start with.
+  - **Every built-in face draws them in its own style:** a kitchen-timer wedge on Classic, a
+    draining ring on Rings, a comet on Solar, a hot-air balloon on Sky, an hourglass on Melty, a
+    block-character bar on Terminal, mini flip cards on Flip, amber LEDs on Segment, a sticky note
+    on Vibes, and more. Other faces show a small badge under the clock. Per clock you can choose
+    the face's design, a badge under or above it, or nothing. Rings, Progress and Segment get a
+    **Timer** colour.
+  - **When a timer runs out,** the clock flashes and plays a sound until you click it: five
+    built-in sounds made for Wristless (chime, bell, digital, marimba, soft), or your own .mp3 or
+    .wav from the sounds folder. Choose the volume, how many times it plays and how long the clock
+    flashes. Clocks that only show with the shortcut appear while their timer rings, but never over
+    a fullscreen game. Sounds play through the system's own audio, so Wristless gained no audio code.
+  - **Two new faces made for it:** **Focus**, a timer with its buttons on the clock (start your
+    timers or a stopwatch, pause, add a minute, stop; choose which timers in Settings → Appearance),
+    and **Chrono**, an analog stopwatch you click like a real one: the crown starts and pauses, the
+    pushers reset and start a quick timer.
+  - **Buttons on the clock:** click the timer on any built-in face to pause or resume it; the badge
+    has pause/resume and stop buttons. Faces can add their own buttons (start a timer, add time,
+    stop…) with an id like `wristless-start-Tea`.
+  - **Keyboard shortcuts** of your choice for pause/resume, starting a stopwatch or one of your
+    timers, adding time, starting over, stopping and dismissing. They work anywhere, even in
+    fullscreen games, without taking focus.
+  - **Connect it to anything:** a command run on every timer event, with the details in
+    `WRISTLESS_*` environment variables; a `timers.json` file rewritten whenever a timer changes;
+    and `wristless --timer start 25m | stopwatch | toggle | add 5m | reset | status` for hotkey
+    tools, stream decks and scripts.
+  - **For face makers:** `{timer}`, `{timer_state}`, `{timer_frac}`, `{timer_D1}`…`{timer_D4}`,
+    `{timer_words}` and more, and clickable buttons (see FACES.md). The badge is a face too: put your own in a
+    `timer-badge` folder in the faces folder. `wristless --render-face … --set NAME=VALUE` tries
+    a face with any placeholder value.
+  - A clock without a timer does no timer work at all; a running timer redraws once a second, like
+    a face that shows seconds.
+
 ## [0.9.0] - 2026-12-12
 
 ### Added
@@ -170,7 +209,8 @@ First release.
 - `wristless --check-face` and `--render-face`.
 - Installers: Windows setup and portable exe, macOS universal `.dmg`, Linux AppImage and `.deb`.
 
-[Unreleased]: https://github.com/Urepthor/wristless/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/Urepthor/wristless/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/Urepthor/wristless/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Urepthor/wristless/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Urepthor/wristless/compare/v0.7.2...v0.8.0
 [0.7.2]: https://github.com/Urepthor/wristless/compare/v0.7.1...v0.7.2

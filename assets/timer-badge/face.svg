@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="34" viewBox="0 0 {w} 34">
+  <g opacity="{= done ? timer_opacity : 1}">
+    <rect x="1" y="1" width="{= w - 2}" height="32" rx="16" fill="{back}" fill-opacity="{= done ? 1 : 0.94}" stroke="#ffffff" stroke-opacity="0.14"/>
+    {if timer_kind == 'stopwatch'}
+    <g transform="translate(19 17)" fill="none" stroke="{ink}" stroke-width="2" stroke-linecap="round">
+      <circle r="7.5" cy="1.5"/>
+      <path d="M0 -8.5 V-6 M-2.5 -9.5 H2.5 M0 1.5 L{= 4.5 * sin(hand)} {= 1.5 - 4.5 * cos(hand)}"/>
+    </g>
+    {else}
+    <g transform="translate(19 17)" stroke="{ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M-6 -8 H6 M-6 9 H6 M-4.5 -8 C-4.5 -2 4.5 2 4.5 9 M4.5 -8 C4.5 -2 -4.5 2 -4.5 9" fill="none"/>
+      <!-- the sand: top half empties as the timer runs -->
+      <path d="M{= -3.2 * timer_left_frac} {= -1 - 5 * timer_left_frac} H{= 3.2 * timer_left_frac} L0 0 Z" fill="{ink}" stroke="none"/>
+    </g>
+    {end}
+    <text x="36" y="23.5" font-family="Segoe UI, Inter, Helvetica Neue, Arial, sans-serif" font-size="17" font-weight="600"
+          fill="{text}" fill-opacity="{= timer_state == 'paused' ? 0.6 : 1}">{if done}Time's up{else}{timer}{end}</text>
+    <!-- Buttons: anything with an id starting with "wristless-" can be clicked (see FACES.md). -->
+    {if timer_state == 'running'}
+    <g id="wristless-pause">
+      <rect x="{= w - 52}" y="3" width="24" height="28" fill="{back}" fill-opacity="0.01"/>
+      <g fill="{text}" fill-opacity="0.55"><rect x="{= w - 46}" y="10" width="3.2" height="14" rx="1"/><rect x="{= w - 40}" y="10" width="3.2" height="14" rx="1"/></g>
+    </g>
+    {elif timer_state == 'paused'}
+    <g id="wristless-resume">
+      <rect x="{= w - 52}" y="3" width="24" height="28" fill="{back}" fill-opacity="0.01"/>
+      <path d="M{= w - 46} 10 L{= w - 35} 17 L{= w - 46} 24 Z" fill="{text}" fill-opacity="0.75"/>
+    </g>
+    {end}
+    {if not done}
+    <g id="wristless-reset">
+      <rect x="{= w - 28}" y="3" width="24" height="28" fill="{back}" fill-opacity="0.01"/>
+      <path d="M{= w - 21} 12 L{= w - 13} 20 M{= w - 13} 12 L{= w - 21} 20" stroke="{text}" stroke-opacity="0.55" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    {end}
+  </g>
+</svg>

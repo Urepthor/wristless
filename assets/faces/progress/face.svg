@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="340" height="210" viewBox="0 0 340 210">
-  <rect width="340" height="210" rx="20" fill="{bg}" fill-opacity="{bg_opacity}"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="{height}" viewBox="0 0 340 {height}">
+  <rect width="340" height="{height}" rx="20" fill="{bg}" fill-opacity="{bg_opacity}"/>
   <text x="24" y="40" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="600" fill="{fg}">{time}</text>
   <text x="316" y="40" text-anchor="end" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="{fg}" fill-opacity="0.5">{weekday}, {day} {month}</text>
 
@@ -25,4 +25,14 @@
     <rect x="24" y="153" width="{month_frac*292}" height="7" rx="3.5"/>
     <rect x="24" y="189" width="{year_frac*292}" height="7" rx="3.5"/>
   </g>
+  {if timer_state != 'off'}
+  <g id="wristless-toggle" opacity="{timer_opacity}">
+    <g font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="600" fill="{timer_colour}">
+      <text x="24" y="218">{timer_label}</text>
+      <text x="316" y="218" text-anchor="end">{if timer_state == 'done'}Time's up{elif timer_kind == 'stopwatch'}{timer}{else}{timer} left{end}</text>
+    </g>
+    <rect x="24" y="225" width="292" height="7" rx="3.5" fill="{timer_colour}" fill-opacity="0.15"/>
+    <rect x="24" y="225" width="{= (timer_kind == 'stopwatch' ? timer_frac : timer_left_frac) * 292}" height="7" rx="3.5" fill="{timer_colour}"/>
+  </g>
+  {end}
 </svg>

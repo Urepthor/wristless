@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="300" height="220" viewBox="0 0 300 220">
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="{height}" viewBox="0 0 300 {height}">
   <!-- Columns: hours, minutes, seconds (two digits each). Rows from the top: 8, 4, 2, 1.
        {M2|bit2} is 1 when the "4" bit of the second minute digit is set. -->
-  <rect width="300" height="220" rx="20" fill="{bg}" fill-opacity="{bg_opacity}"/>
+  <rect width="300" height="{height}" rx="20" fill="{bg}" fill-opacity="{bg_opacity}"/>
   <g font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10" fill="{fg}" fill-opacity="0.35" text-anchor="end">
     <text x="26" y="44">8</text><text x="26" y="80">4</text><text x="26" y="116">2</text><text x="26" y="152">1</text>
   </g>
@@ -34,4 +34,11 @@
     <text x="140" y="190">{M1}</text><text x="180" y="190">{M2}</text>
     <text x="230" y="190">{S1}</text><text x="270" y="190">{S2}</text>
   </g>
+  {if timer_state != 'off'}
+  <g id="wristless-toggle" opacity="{timer_opacity}">
+    <g fill="{on}"><circle cx="34" cy="214" r="3.2" fill-opacity="{= timer_line * 24 > 0 ? 1 : 0.15}"/><circle cx="44" cy="214" r="3.2" fill-opacity="{= timer_line * 24 > 1 ? 1 : 0.15}"/><circle cx="54" cy="214" r="3.2" fill-opacity="{= timer_line * 24 > 2 ? 1 : 0.15}"/><circle cx="64" cy="214" r="3.2" fill-opacity="{= timer_line * 24 > 3 ? 1 : 0.15}"/><circle cx="74" cy="214" r="3.2" fill-opacity="{= timer_line * 24 > 4 ? 1 : 0.15}"/><circle cx="84" cy="214" r="3.2" fill-opacity="{= timer_line * 24 > 5 ? 1 : 0.15}"/><circle cx="94" cy="214" r="3.2" fill-opacity="{= timer_line * 24 > 6 ? 1 : 0.15}"/><circle cx="104" cy="214" r="3.2" fill-opacity="{= timer_line * 24 > 7 ? 1 : 0.15}"/><circle cx="114" cy="214" r="3.2" fill-opacity="{= timer_line * 24 > 8 ? 1 : 0.15}"/><circle cx="124" cy="214" r="3.2" fill-opacity="{= timer_line * 24 > 9 ? 1 : 0.15}"/><circle cx="134" cy="214" r="3.2" fill-opacity="{= timer_line * 24 > 10 ? 1 : 0.15}"/><circle cx="144" cy="214" r="3.2" fill-opacity="{= timer_line * 24 > 11 ? 1 : 0.15}"/><circle cx="154" cy="214" r="3.2" fill-opacity="{= timer_line * 24 > 12 ? 1 : 0.15}"/><circle cx="164" cy="214" r="3.2" fill-opacity="{= timer_line * 24 > 13 ? 1 : 0.15}"/><circle cx="174" cy="214" r="3.2" fill-opacity="{= timer_line * 24 > 14 ? 1 : 0.15}"/><circle cx="184" cy="214" r="3.2" fill-opacity="{= timer_line * 24 > 15 ? 1 : 0.15}"/><circle cx="194" cy="214" r="3.2" fill-opacity="{= timer_line * 24 > 16 ? 1 : 0.15}"/><circle cx="204" cy="214" r="3.2" fill-opacity="{= timer_line * 24 > 17 ? 1 : 0.15}"/><circle cx="214" cy="214" r="3.2" fill-opacity="{= timer_line * 24 > 18 ? 1 : 0.15}"/><circle cx="224" cy="214" r="3.2" fill-opacity="{= timer_line * 24 > 19 ? 1 : 0.15}"/><circle cx="234" cy="214" r="3.2" fill-opacity="{= timer_line * 24 > 20 ? 1 : 0.15}"/><circle cx="244" cy="214" r="3.2" fill-opacity="{= timer_line * 24 > 21 ? 1 : 0.15}"/><circle cx="254" cy="214" r="3.2" fill-opacity="{= timer_line * 24 > 22 ? 1 : 0.15}"/><circle cx="264" cy="214" r="3.2" fill-opacity="{= timer_line * 24 > 23 ? 1 : 0.15}"/></g>
+    <text x="150" y="238" text-anchor="middle" font-family="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace" font-size="11"
+          letter-spacing="1" fill="{on}" fill-opacity="0.8">{timer_label|upper}  {if timer_state == 'done'}DONE{elif timer_kind == 'stopwatch'}{timer}{else}{timer} LEFT{end}</text>
+  </g>
+  {end}
 </svg>

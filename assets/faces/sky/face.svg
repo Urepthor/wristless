@@ -41,6 +41,15 @@
     <path d="M0 160 Q60 132 120 150 T240 140 T300 146 V200 H0 Z" fill="{hills_far}"/>
     <path d="M0 176 Q70 150 150 170 T300 164 V200 H0 Z" fill="{hills}"/>
 
+    {if timer_state != 'off'}
+    <g id="wristless-toggle" transform="translate(232 {= 140 - timer_frac * 100})" opacity="{timer_opacity}">
+      <path d="M-15 0 C-15 -24 15 -24 15 0 C15 9 6 15 3 19 H-3 C-6 15 -15 9 -15 0 Z" fill="#ff6b6b"/>
+      <path d="M-5 -16 C-8 -5 -6 10 -2 19 M5 -16 C8 -5 6 10 2 19" fill="none" stroke="#ffd166" stroke-width="3"/>
+      <path d="M-3 19 L-4 27 M3 19 L4 27" stroke="#5b3a29" stroke-width="1"/>
+      <rect x="-5" y="27" width="10" height="7" rx="1.5" fill="#8a5a3c"/>
+      <text y="48" text-anchor="middle" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" fill="#ffffff">{if timer_state == 'done'}done!{else}{timer}{end}</text>
+    </g>
+    {end}
     <g font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" fill="#ffffff">
       <text x="20" y="38" font-size="26" font-weight="600" fill-opacity="0.95">{time}</text>
       <text x="21" y="54" font-size="10" letter-spacing="1.5" fill-opacity="0.75">{date|upper}</text>

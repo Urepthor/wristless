@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="360" height="190" viewBox="0 0 360 190">
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="{height}" viewBox="0 0 360 {height}">
   <defs>
     <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
       <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#000000" flood-opacity="0.35"/>
@@ -17,4 +17,13 @@
     </g>
     <path d="M34 134 Q120 126 220 132" fill="none" stroke="{ink}" stroke-opacity="0.35" stroke-width="2" stroke-linecap="round"/>
   </g>
+  {if timer_state != 'off'}
+  <g id="wristless-toggle" transform="rotate(5 262 190)" opacity="{timer_opacity}">
+    <path d="M178 136 H346 V236 H178 Z" fill="#ff9ecd" filter="url(#shadow)"/>
+    <g font-family="Segoe Print, Comic Sans MS, Chalkboard SE, Comic Neue, cursive" fill="{ink}">
+      <text x="192" y="180" font-size="22" font-weight="700">{if timer_state == 'done'}Time's up!{else}{timer}{end}</text>
+      <text x="192" y="210" font-size="12" fill-opacity="0.6">{timer_label}{if timer_state == 'paused'} · paused{elif timer_state == 'done'} · just now{end}</text>
+    </g>
+  </g>
+  {end}
 </svg>

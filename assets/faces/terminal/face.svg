@@ -1,8 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="340" height="120" viewBox="0 0 340 120">
-  <rect width="340" height="120" rx="10" fill="{bg}" fill-opacity="{bg_opacity}" stroke="{fg}" stroke-opacity="0.25"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="{height}" viewBox="0 0 340 {height}">
+  <rect width="340" height="{height}" rx="10" fill="{bg}" fill-opacity="{bg_opacity}" stroke="{fg}" stroke-opacity="0.25"/>
   <g font-family="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace" font-size="15" fill="{fg}">
-    <text x="16" y="32" fill-opacity="0.55">you@desk:~$ date</text>
+    <text x="16" y="32" fill-opacity="0.55">you@desk:~$ date{if timer_state != 'off'}; {if timer_kind == 'stopwatch'}stopwatch{else}timer {timer_label|lower}{end}{end}</text>
     <text x="16" y="62" font-size="22">{wd} {mon} {day} {HH}:{mm}:{ss}</text>
-    <text x="16" y="92" fill-opacity="0.55">you@desk:~$ <tspan fill-opacity="{blink}">█</tspan></text>
+    {if timer_state != 'off'}<text id="wristless-toggle" x="16" y="92" opacity="{timer_opacity}">{= timer_line * 20 > 0 ? '█' : '░'}{= timer_line * 20 > 1 ? '█' : '░'}{= timer_line * 20 > 2 ? '█' : '░'}{= timer_line * 20 > 3 ? '█' : '░'}{= timer_line * 20 > 4 ? '█' : '░'}{= timer_line * 20 > 5 ? '█' : '░'}{= timer_line * 20 > 6 ? '█' : '░'}{= timer_line * 20 > 7 ? '█' : '░'}{= timer_line * 20 > 8 ? '█' : '░'}{= timer_line * 20 > 9 ? '█' : '░'}{= timer_line * 20 > 10 ? '█' : '░'}{= timer_line * 20 > 11 ? '█' : '░'}{= timer_line * 20 > 12 ? '█' : '░'}{= timer_line * 20 > 13 ? '█' : '░'}{= timer_line * 20 > 14 ? '█' : '░'}{= timer_line * 20 > 15 ? '█' : '░'}{= timer_line * 20 > 16 ? '█' : '░'}{= timer_line * 20 > 17 ? '█' : '░'}{= timer_line * 20 > 18 ? '█' : '░'}{= timer_line * 20 > 19 ? '█' : '░'} {if timer_state == 'done'}done{else}{timer}{end}</text>{end}
+    <text x="16" y="{= height - 28}" fill-opacity="0.55">you@desk:~$ <tspan fill-opacity="{blink}">█</tspan></text>
   </g>
 </svg>

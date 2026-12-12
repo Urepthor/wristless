@@ -1,0 +1,19 @@
+name = "Focus"
+author = "Wristless"
+requires = "0.10"
+description = "A focus timer with buttons right on the clock: start a timer or a stopwatch, pause, add a minute, stop. Pick which timers the buttons start in Settings > Appearance."
+
+[vars]
+bg = { type = "color", default = "#12141b", label = "Background" }
+fg = { type = "color", default = "#f2f4f8", label = "Text" }
+accent = { type = "color", default = "#ff6a5c", label = "Accent" }
+first = { type = "text", default = "Focus", label = "First button starts (one of your timers, or a duration like 25m)" }
+second = { type = "text", default = "Break", label = "Second button starts" }
+
+[computed]
+on = "timer_state != 'off'"
+done = "timer_state == 'done'"
+# The ring: time left on a timer, the current minute on a stopwatch, the hour when nothing runs.
+ring = "on ? (timer_kind == 'stopwatch' ? timer_frac : timer_left_frac) : min_frac"
+ring_colour = "on ? accent : fg"
+ring_opacity = "on ? timer_opacity : 0.35"

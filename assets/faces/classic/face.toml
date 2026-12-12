@@ -1,8 +1,17 @@
 name = "Classic"
 author = "Wristless"
+requires = "0.10"  # draws timers and stopwatches
 description = "An analog dial with a sweeping red second hand and a date window."
 
 [vars]
 bg = { type = "color", default = "#f4f1ea", label = "Dial" }
 fg = { type = "color", default = "#1d1f24", label = "Hands & ticks" }
 accent = { type = "color", default = "#d8432f", label = "Second hand" }
+
+[computed]
+# The timer or stopwatch (see FACES.md, "Timers and stopwatches").
+# Minutes left on the 60-minute dial (a stopwatch sweeps through each minute instead).
+wedge = "timer_kind == 'stopwatch' ? timer_frac * 359.9 : clamp(timer_secs / 10, 0, 359.9)"
+wedge_x = "110 + 88 * sin(wedge)"
+wedge_y = "110 - 88 * cos(wedge)"
+wedge_big = "wedge > 180 ? 1 : 0"

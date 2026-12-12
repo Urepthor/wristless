@@ -1,5 +1,6 @@
 name = "Flip"
 author = "Wristless"
+requires = "0.10"  # draws timers and stopwatches
 description = "Retro flip-clock cards."
 
 [vars]

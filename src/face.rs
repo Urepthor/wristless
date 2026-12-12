@@ -32,8 +32,15 @@ pub const BUILTIN: &[(&str, &str, &str)] = builtin!(
     "weekend",
     "melty",
     "sky",
-    "countdown"
+    "countdown",
+    "focus",
+    "chrono"
 );
+
+/// The badge that shows a timer on clocks whose face has no timer design (overridable: a
+/// `timer-badge` folder in the faces folder).
+pub const BADGE: (&str, &str) = (include_str!("../assets/timer-badge/face.toml"), include_str!("../assets/timer-badge/face.svg"));
+pub const BADGE_ID: &str = "timer-badge";
 
 pub const FACES_MD: &str = include_str!("../assets/FACES.md");
 pub const HOWTO_MD: &str = include_str!("../assets/HOW-TO-MAKE-FACES.md");
@@ -65,6 +72,8 @@ pub struct Face {
     pub vars: Vec<Var>,
     /// `[computed]` values from face.toml, evaluated in order on every redraw.
     pub computed: Vec<(String, crate::expr::Expr)>,
+    /// The face draws timers and stopwatches itself (it uses `{timer…}` placeholders).
+    pub uses_timer: bool,
 }
 
 #[derive(Deserialize)]
@@ -129,15 +138,20 @@ impl Face {
         if !svg_src.contains("<svg") {
             return Err("face.svg does not contain an <svg> element".into());
         }
+        let template = Template::parse(svg_src).map_err(|e| format!("face.svg {e}"))?;
+        let mut names: Vec<&str> = template.names().into_iter().collect();
+        computed.iter().for_each(|(_, e)| e.idents(&mut names));
+        let uses_timer = names.iter().any(|n| n.starts_with("timer"));
         Ok(Face {
             id: id.to_string(),
             name: meta.name.unwrap_or_else(|| id.to_string()),
             author: meta.author,
             description: meta.description,
             dir,
-            template: Template::parse(svg_src).map_err(|e| format!("face.svg {e}"))?,
+            template,
             vars,
             computed,
+            uses_timer,
         })
     }
 
@@ -168,6 +182,8 @@ impl Face {
 
 pub struct Library {
     pub faces: Vec<Face>,
+    /// Draws timers on clocks whose face has no timer design.
+    pub badge: Face,
     /// Faces that failed to load: (folder name, error).
     pub errors: Vec<(String, String)>,
 }
@@ -176,12 +192,20 @@ impl Library {
     pub fn load(user_dir: &Path) -> Library {
         let mut faces: Vec<Face> = BUILTIN.iter().map(|(id, t, s)| Face::parse(id, t, s, None).expect("built-in face is valid")).collect();
         let mut errors = Vec::new();
+        let mut badge = Face::parse(BADGE_ID, BADGE.0, BADGE.1, None).expect("built-in badge is valid");
+        let own_badge = user_dir.join(BADGE_ID);
+        if own_badge.join("face.svg").is_file() {
+            match Face::load_dir(&own_badge) {
+                Ok(f) => badge = f,
+                Err(e) => errors.push((BADGE_ID.to_string(), e)),
+            }
+        }
         let mut dirs: Vec<PathBuf> = std::fs::read_dir(user_dir)
             .into_iter()
             .flatten()
             .flatten()
             .map(|e| e.path())
-            .filter(|p| p.join("face.svg").is_file())
+            .filter(|p| p.join("face.svg").is_file() && !p.ends_with(BADGE_ID))
             .collect();
         dirs.sort();
         for dir in dirs {
@@ -193,7 +217,7 @@ impl Library {
                 Err(e) => errors.push((dir.file_name().unwrap_or_default().to_string_lossy().to_string(), e)),
             }
         }
-        Library { faces, errors }
+        Library { faces, badge, errors }
     }
 
     pub fn get(&self, id: &str) -> &Face {
@@ -321,10 +345,11 @@ mod tests {
 
     #[test]
     fn builtins_parse() {
-        for (id, t, s) in BUILTIN {
+        let badge = ("timer-badge", BADGE.0, BADGE.1);
+        for (id, t, s) in BUILTIN.iter().chain([&badge]) {
             let f = Face::parse(id, t, s, None).unwrap();
             for name in f.template.names() {
-                let known = crate::clock::TOKENS.iter().any(|(t, _)| *t == name)
+                let known = crate::clock::TOKENS.iter().chain(crate::timer::TOKENS).any(|(t, _)| *t == name)
                     || f.vars.iter().any(|v| v.key == name)
                     || f.computed.iter().any(|(k, _)| k == name);
                 assert!(known, "face {id} uses unknown placeholder {{{name}}}");

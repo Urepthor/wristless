@@ -1,8 +1,14 @@
 name = "Binary"
 author = "Wristless"
+requires = "0.10"  # draws timers and stopwatches
 description = "A binary clock: each column is one digit, read the lit dots as 8-4-2-1."
 
 [vars]
 bg = { type = "color", default = "#0b1016", label = "Background" }
 on = { type = "color", default = "#3ee6c4", label = "Lit dots" }
 fg = { type = "color", default = "#ffffff", label = "Labels" }
+
+[computed]
+# The timer or stopwatch (see FACES.md, "Timers and stopwatches").
+timer_line = "timer_kind == 'stopwatch' ? timer_frac : timer_left_frac"
+height = "timer_state != 'off' ? 252 : 220"

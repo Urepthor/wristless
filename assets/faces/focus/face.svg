@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+  <rect width="320" height="200" rx="24" fill="{bg}" fill-opacity="{bg_opacity}"/>
+
+  <!-- The ring and what's inside it -->
+  <g transform="rotate(-90 100 100)" fill="none" stroke-linecap="round">
+    <circle cx="100" cy="100" r="74" stroke="{fg}" stroke-opacity="0.1" stroke-width="10"/>
+    <circle cx="100" cy="100" r="74" stroke="{ring_colour}" stroke-opacity="{ring_opacity}" stroke-width="10"
+            stroke-dasharray="{= ring * 465}  999"/>
+  </g>
+  <g font-family="Segoe UI, Inter, Helvetica Neue, Arial, sans-serif" text-anchor="middle" fill="{fg}">
+    {if done}
+    <text x="100" y="104" font-size="25" font-weight="700" fill="{accent}" opacity="{timer_opacity}">Time's up</text>
+    <text x="100" y="130" font-size="13" fill-opacity="0.6">{timer_label}</text>
+    {elif on}
+    <text x="100" y="110" font-size="{= timer_secs >= 3600 ? 30 : 40}" font-weight="600" opacity="{timer_opacity}">{timer}</text>
+    <text x="100" y="136" font-size="13" fill-opacity="0.6">{timer_label}{if timer_state == 'paused'} · paused{end}</text>
+    <text x="100" y="66" font-size="12" fill-opacity="0.45">{time}</text>
+    {else}
+    <text x="100" y="110" font-size="40" font-weight="600">{hour}:{mm}</text>
+    <text x="100" y="136" font-size="13" letter-spacing="1" fill-opacity="0.6">{wd|upper} {day} {mon|upper}</text>
+    {end}
+  </g>
+
+  <!-- Buttons: anything with an id starting with "wristless-" can be clicked -->
+  <g font-family="Segoe UI, Inter, Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="600" text-anchor="middle">
+    {if done}
+    <g id="wristless-dismiss"><rect x="198" y="58" width="100" height="34" rx="17" fill="{accent}"/><text x="248" y="80" fill="{bg}">Dismiss</text></g>
+    <g id="wristless-restart"><rect x="198" y="104" width="100" height="34" rx="17" fill="{fg}" fill-opacity="0.1"/><text x="248" y="126" fill="{fg}">Again</text></g>
+    {elif on}
+    {if timer_state == 'paused'}
+    <g id="wristless-resume"><rect x="198" y="36" width="100" height="34" rx="17" fill="{accent}"/><text x="248" y="58" fill="{bg}">Resume</text></g>
+    {else}
+    <g id="wristless-pause"><rect x="198" y="36" width="100" height="34" rx="17" fill="{accent}"/><text x="248" y="58" fill="{bg}">Pause</text></g>
+    {end}
+    {if timer_kind == 'timer'}
+    <g id="wristless-add-1m"><rect x="198" y="83" width="100" height="34" rx="17" fill="{fg}" fill-opacity="0.1"/><text x="248" y="105" fill="{fg}">+1 min</text></g>
+    {else}
+    <g id="wristless-restart"><rect x="198" y="83" width="100" height="34" rx="17" fill="{fg}" fill-opacity="0.1"/><text x="248" y="105" fill="{fg}">Restart</text></g>
+    {end}
+    <g id="wristless-reset"><rect x="198" y="130" width="100" height="34" rx="17" fill="{fg}" fill-opacity="0.1"/><text x="248" y="152" fill="{fg}">Stop</text></g>
+    {else}
+    <g id="wristless-start-{first}"><rect x="198" y="36" width="100" height="34" rx="17" fill="{accent}"/><text x="248" y="58" fill="{bg}">{first}</text></g>
+    <g id="wristless-start-{second}"><rect x="198" y="83" width="100" height="34" rx="17" fill="{fg}" fill-opacity="0.1"/><text x="248" y="105" fill="{fg}">{second}</text></g>
+    <g id="wristless-stopwatch"><rect x="198" y="130" width="100" height="34" rx="17" fill="{fg}" fill-opacity="0.1"/><text x="248" y="152" fill="{fg}">Stopwatch</text></g>
+    {end}
+  </g>
+</svg>
