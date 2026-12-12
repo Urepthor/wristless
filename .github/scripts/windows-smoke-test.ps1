@@ -70,9 +70,9 @@ function Shot($r, $name) {
 }
 
 # GitHub's ARM64 machine starts with Windows' fullscreen first-run screens ("Choose privacy settings")
-# on top of everything, which would hide the clock. Close them.
+# on top of everything, and sometimes a Search popup, which would hide the clock. Close them.
 if ($env:GITHUB_ACTIONS -eq "true") {
-  Get-Process WWAHost -ErrorAction SilentlyContinue | Stop-Process -Force
+  Get-Process WWAHost, SearchHost -ErrorAction SilentlyContinue | Stop-Process -Force
   Start-Sleep -Seconds 2
 }
 
