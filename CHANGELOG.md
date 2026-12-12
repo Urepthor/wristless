@@ -9,6 +9,10 @@ Watch faces can declare the oldest version they work with in `face.toml` (`requi
 
 ## [Unreleased]
 
+### Fixed
+
+- Flip: light card colours no longer fade into a dark band at the top of each card.
+
 ## [0.10.0] - 2026-12-12
 
 ### Added

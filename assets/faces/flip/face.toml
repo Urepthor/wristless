@@ -7,3 +7,7 @@ description = "Retro flip-clock cards."
 card = { type = "color", default = "#1b1d22", label = "Cards" }
 fg = { type = "color", default = "#f3f3f3", label = "Digits" }
 accent = { type = "color", default = "#ffd23d", label = "Colon" }
+
+[computed]
+# The top of each card is a little lighter than the colour you pick, so light colours work too.
+card_top = "mix(card, '#ffffff', 0.08)"
