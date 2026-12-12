@@ -8,7 +8,7 @@ param([string]$Setup, [string]$Exe, [string]$Shots = "smoke")
 $ErrorActionPreference = "Stop"
 if (-not ($Setup -or $Exe)) { throw "pass -Setup or -Exe" }
 
-Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName System.Drawing, System.Windows.Forms
 Add-Type @"
 using System; using System.Runtime.InteropServices;
 public class Win {
@@ -18,6 +18,15 @@ public class Win {
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n);
+  public static string Describe(IntPtr h) {
+    var c = new System.Text.StringBuilder(256); var t = new System.Text.StringBuilder(256); RECT r; uint p;
+    GetClassName(h, c, 256); GetWindowText(h, t, 256); GetWindowRect(h, out r); GetWindowThreadProcessId(h, out p);
+    string name = ""; try { name = System.Diagnostics.Process.GetProcessById((int)p).ProcessName; } catch {}
+    return String.Format("class={0} title='{1}' process={2} rect={3},{4},{5},{6}", c, t, name, r.L, r.T, r.R, r.B);
+  }
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
   // The biggest visible window of a process. A clock that hasn't drawn yet is 1x1.
   public static RECT Biggest(uint pid) {
@@ -85,6 +94,11 @@ if ($Setup) {
 $r = Wait-For "the clock to draw" 30 { $w = [Win]::Biggest($clock.Id); if ($w.R - $w.L -gt 20 -and $w.B - $w.T -gt 20) { $w } }
 "clock drawn at $($r.L),$($r.T), $($r.R - $r.L)x$($r.B - $r.T)"
 Start-Sleep -Seconds 2 # let it settle on the next second's frame
+# For when it fails: what's in front, and the whole screen.
+"foreground window: $([Win]::Describe([Win]::GetForegroundWindow()))"
+$screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+"screen: $($screen.Width)x$($screen.Height)"
+Shot ([Win+RECT]@{ L = 0; T = 0; R = $screen.Width; B = $screen.Height }) "screen.png" | Out-Null
 $with = Shot $r "with-clock.png"
 
 if ($Setup) {
